@@ -40,9 +40,9 @@ The main source is the U.S. Department of Education's practice guide [Organizing
 
 ## 5. Practice with fast, specific feedback
 
-**What it is:** working on the edge of what you can do, with feedback that tells you exactly what was wrong.
+**What it is:** trying something, then finding out quickly what was wrong and why, while you can still fix it.
 
-**Evidence, with a caution:** this is the idea behind "deliberate practice", a term from Ericsson, Krampe and Tesch-Römer (1993, Psychological Review). A later meta-analysis found that the amount of deliberate practice explained 26% of the variance in performance for games, 4% in education and less than 1% in professions ([Macnamara, Hambrick and Oswald, 2014, Psychological Science](https://pubmed.ncbi.nlm.nih.gov/24986855/)). So practice hours alone don't make an expert, and a 2019 replication of the original violin study found practice explained about 26% of the variance in skill, against about 48% in the original ([Macnamara and Maitra, 2019, Royal Society Open Science](https://pmc.ncbi.nlm.nih.gov/articles/PMC6731745)). The training uses practice for what it does well, building specific skills with feedback, and the capstone points it at real work.
+**Evidence, with a caution:** a meta-analysis of 435 studies with more than 61,000 participants found a medium effect of feedback on learning (d = 0.48, where d measures the gap between groups in standard deviations). Two of its findings matter here. The effect depends heavily on how much information the feedback carries, and it's larger for thinking and motor skills than for motivation or behavior. The caution is the authors' own: results varied so much between studies that feedback "cannot be understood as a single consistent form of treatment" ([Wisniewski, Zierer and Hattie, 2020, Frontiers in Psychology](https://www.frontiersin.org/articles/10.3389/fpsyg.2019.03087/full), free to read). So the training aims for feedback that says what to fix, not only pass or fail.
 
 **Where it is in the training:** every exercise comes with tests that fail until your script is right, and each failure says what was expected and what your script did. ShellCheck gives the same kind of feedback on every line you write.
 

@@ -104,7 +104,7 @@ A test file defines functions named `test_...`. The runner runs each one in its 
 
 - **Bash 5 or newer.** The runner stops with a message on older versions.
 - **Linux and macOS.** Everything uses only what works with both the GNU and the BSD versions of the standard tools.
-- **ShellCheck.** Every script passes ShellCheck 0.9, the version in Ubuntu 24.04's package.
+- **ShellCheck.** Every script passes ShellCheck 0.9 (Ubuntu 24.04's package) and 0.11.
 
 ### If something fails
 

@@ -81,7 +81,8 @@ claim B5 "Try it 5" acme-health-east 'source "$here/exercises/03_names/solution.
 
 # --- B6
 data='cd "$here/exercises/06_report/data"; '
-if grep --version 2>/dev/null | grep -q GNU; then d=0; else d=1; fi
+# Ask uname, not grep --version: the macOS grep's version text says "GNU" too.
+if [[ "$(uname)" == Darwin ]]; then d=1; else d=0; fi
 claim B6 "grep -E reads \\d as a digit on macOS, not on Linux" "$d" 'echo 123 | grep -cE "\d"'
 if [[ "$(uname)" == Darwin ]]; then d=no; else d=yes; fi
 claim B6 "grep -P is GNU only" "$d" 'if echo 1 | grep -qP "\d"; then echo yes; else echo no; fi'
@@ -97,7 +98,8 @@ claim B6 "Try it 5" 726 "$data"'jq -s '"'"'map(select(.status == "ok").latency_m
 claim B7 "set -e: ((i++)) from 0 exits" 1 'bash -c "set -e; i=0; ((i++)); echo reached"; echo $?'
 claim B7 "\$( ) doesn't inherit -e" hi 'set -e; x="$(false; echo hi)"; echo "$x"'
 claim B7 "inherit_errexit makes it stop" 1 'bash -c "set -e; shopt -s inherit_errexit; x=\"\$(false; echo hi)\"; echo \"\$x\""; echo $?'
-claim B7 "pipefail and head give 141" $'y\n141' 'set -o pipefail; yes | head -n 1; echo $?'
+# 141 normally; 1 where the parent process ignores SIGPIPE, as GitHub's Linux runners do.
+claim B7 "pipefail fails a pipeline that head ends early" $'y\nfailed' 'set -o pipefail; if yes | head -n 1; then echo ok; else echo failed; fi'
 claim B7 "cleanup with && turns success into 1, with if it doesn't" '1 0' 't=""; export t
   bash -c "set -e; c() { [[ -n \"\$t\" ]] && echo x; }; trap c EXIT; true"; a=$?
   bash -c "set -e; c() { if [[ -n \"\$t\" ]]; then echo x; fi; }; trap c EXIT; true"; echo $a $?'

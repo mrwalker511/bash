@@ -18,7 +18,7 @@ Do them in order. Tick a box when its **Done when** line is true.
   Open [`exercises/09_preflight/preflight.sh`](../exercises/09_preflight/preflight.sh). Its header is the spec: five kinds of check read from a file, one result line each, a summary, and exit statuses 0, 1 and 2. Start from the [production template](../templates/script.sh), and reuse your own code: the variable-name check and indirect expansion from 05, the careful line reading from 04.
 
   ```bash
-  cd ~/code/bash
+  cd ~/projects/bash
   ./run-tests.sh 09_preflight
   shellcheck exercises/09_preflight/preflight.sh
   ```
@@ -33,9 +33,9 @@ Do them in order. Tick a box when its **Done when** line is true.
   Make a repo for the scripts you'll carry from customer to customer, and put your preflight and your `fetch.sh` from B7 in it:
 
   ```bash
-  mkdir -p ~/code/ops-scripts/scripts ~/code/ops-scripts/tests && cd ~/code/ops-scripts && git init -b main
-  cp ~/code/bash/exercises/09_preflight/preflight.sh scripts/preflight.sh
-  cp ~/code/bash/exercises/07_fetch/fetch.sh scripts/fetch.sh
+  mkdir -p ~/projects/ops-scripts/scripts ~/projects/ops-scripts/tests && cd ~/projects/ops-scripts && git init -b main
+  cp ~/projects/bash/exercises/09_preflight/preflight.sh scripts/preflight.sh
+  cp ~/projects/bash/exercises/07_fetch/fetch.sh scripts/fetch.sh
   chmod +x scripts/*.sh
   ```
 
@@ -58,7 +58,7 @@ Do them in order. Tick a box when its **Done when** line is true.
   Use the same tiny harness as this training. Copy the helpers, then add a runner and a first test file:
 
   ```bash
-  cp ~/code/bash/test/lib.sh tests/lib.sh
+  cp ~/projects/bash/test/lib.sh tests/lib.sh
   ```
 
   `tests/run.sh`, which runs every `test_` function in `tests/test_*.sh`:
@@ -165,7 +165,7 @@ Do them in order. Tick a box when its **Done when** line is true.
   A fresh container is the closest thing to a customer's bare server:
 
   ```bash
-  cd ~/code/ops-scripts
+  cd ~/projects/ops-scripts
   docker run --rm -v "$PWD":/kit -w /kit ubuntu:24.04 bash scripts/preflight.sh preflight.checks
   docker run --rm -v "$PWD":/kit -w /kit alpine sh scripts/preflight.sh preflight.checks
   ```

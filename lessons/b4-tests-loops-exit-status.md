@@ -173,7 +173,7 @@ Three things to notice. The `[[ -e "$f" ]] || continue` line handles an empty fo
 Open [`exercises/04_gate/gate.sh`](../exercises/04_gate/gate.sh). It's an eval gate in Bash: it reads a results file of `ID pass|fail` lines, prints the pass rate, and exits 0 or 1 against a threshold, or 2 when it's called wrong. It has to get the threshold comparison exactly right with whole-number arithmetic.
 
 ```bash
-cd ~/code/bash
+cd ~/projects/bash
 ./run-tests.sh 04_gate
 ```
 

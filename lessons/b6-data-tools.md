@@ -81,7 +81,7 @@ jq -s 'map(.latency_ms) | add / length' t.jsonl   # mean latency
 A customer's service writes one JSON object per request, with a `request_id`, a `status` of `ok` or `error`, a `latency_ms`, and, for errors, an `error` object with a `code` and a `message`. The exercise's sample is in [`exercises/06_report/data/traces.jsonl`](../exercises/06_report/data/traces.jsonl):
 
 ```bash
-cd ~/code/bash/exercises/06_report/data
+cd ~/projects/bash/exercises/06_report/data
 jq -s 'length' traces.jsonl                                      # how many requests
 jq -s 'map(select(.status == "error")) | length' traces.jsonl    # how many failed
 jq -r 'select(.status == "error") | .error.code // "unknown"' traces.jsonl | sort | uniq -c | sort -rn
@@ -120,7 +120,7 @@ Use the files in `exercises/06_report/data/`:
 Open [`exercises/06_report/report.sh`](../exercises/06_report/report.sh). It has three subcommands: `payers` totals a claims CSV by payer with `awk`, `errors` counts error codes in a JSON Lines trace with `jq`, and `redact` masks emails and SSN-shaped numbers with portable `sed -E`. The claims file has Windows line endings, as customer files often do.
 
 ```bash
-cd ~/code/bash
+cd ~/projects/bash
 ./run-tests.sh 06_report
 ```
 

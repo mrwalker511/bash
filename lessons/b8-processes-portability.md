@@ -126,7 +126,7 @@ Keep Bash for what it's best at: glue between programs, a setup or deploy step, 
 Open [`exercises/08_batch/batch.sh`](../exercises/08_batch/batch.sh). It runs a command over many files, at most N at a time, keeps each job's output out of the terminal, reports every file's result in the order given with the tail of each failure's output, and stops its jobs cleanly when it's killed. Two of the tests time it, to check it really runs in parallel and really respects the limit.
 
 ```bash
-cd ~/code/bash
+cd ~/projects/bash
 ./run-tests.sh 08_batch
 ```
 

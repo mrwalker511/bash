@@ -170,7 +170,7 @@ What could be better, as a learning exercise: its main logic runs at the top lev
 2. Put three file names with spaces in an array and print the array's length and each element in brackets.
 3. Write a script with `getopts` that takes `-n NAME` and `-v`, prints both, then prints the remaining arguments one per line. Try `-vn Dana a b`, `-n` alone, and `-x`.
 4. Inside a function, compare `local n="$(false)"; echo $?` with `local m; m="$(false)"; echo $?`.
-5. Run `bash -c 'source ~/code/bash/exercises/03_names/solution.sh; slugify "Acme Health/East"'`.
+5. Run `bash -c 'source ~/projects/bash/exercises/03_names/solution.sh; slugify "Acme Health/East"'`.
 
 <details><summary>Answers</summary>
 
@@ -187,7 +187,7 @@ What could be better, as a learning exercise: its main logic runs at the top lev
 Open [`exercises/05_envcheck/envcheck.sh`](../exercises/05_envcheck/envcheck.sh). It checks that the environment variables a deploy needs are set, from arguments or a file, with `-q` and `-h`, and never prints a value, because the values are API keys and passwords. Build it with the layout above: functions, `main`, `getopts`.
 
 ```bash
-cd ~/code/bash
+cd ~/projects/bash
 ./run-tests.sh 05_envcheck
 ```
 

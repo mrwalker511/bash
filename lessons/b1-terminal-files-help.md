@@ -26,7 +26,7 @@ ls -l /tmp
 pwd                 # print working directory: the folder you're "in"
 ls                  # list what's here
 ls -la              # long format, including hidden entries (names starting with .)
-cd ~/code/bash      # change directory; ~ is your home folder
+cd ~/projects/bash      # change directory; ~ is your home folder
 cd ..               # up one level
 cd -                # back to where you just were
 ```
@@ -121,7 +121,7 @@ Each answer should lead to the next question. That habit, one small question, on
 
 ## Try it
 
-Do these in `~/code/bash`, this training's folder, without looking anything up beyond `man` and `help`:
+Do these in `~/projects/bash`, this training's folder, without looking anything up beyond `man` and `help`:
 
 1. Print the absolute path of the `exercises` folder, from anywhere, using `cd` and `pwd`.
 2. Count the `.sh` files under `exercises`.
@@ -131,7 +131,7 @@ Do these in `~/code/bash`, this training's folder, without looking anything up b
 
 <details><summary>Answers</summary>
 
-1. `cd ~/code/bash/exercises && pwd`. Starting with `~` makes the path absolute, so it works from anywhere.
+1. `cd ~/projects/bash/exercises && pwd`. Starting with `~` makes the path absolute, so it works from anywhere.
 2. `find exercises -name '*.sh' | wc -l` prints 27: three scripts in each of the nine folders. Any you've added count too.
 3. `grep -rl curl exercises`.
 4. `tail -n 5 Makefile`.
@@ -144,7 +144,7 @@ Do these in `~/code/bash`, this training's folder, without looking anything up b
 Open [`exercises/01_explore/explore.sh`](../exercises/01_explore/explore.sh). It has four functions to fill in, one question about a handoff folder each, with the rules in its comments. Each answer is one command or a short pipeline. Run the tests from this training's folder:
 
 ```bash
-cd ~/code/bash
+cd ~/projects/bash
 ./run-tests.sh 01_explore
 ```
 

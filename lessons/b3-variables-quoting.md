@@ -166,7 +166,7 @@ printf '%s\n' "$slug"
 Open [`exercises/03_names/names.sh`](../exercises/03_names/names.sh). It has four functions to write: print arguments exactly as given, make a folder name from a customer's name, split a path, and read a setting with a default. Some tests run in a folder full of decoy files, so a missing quote shows up as a failure.
 
 ```bash
-cd ~/code/bash
+cd ~/projects/bash
 ./run-tests.sh 03_names
 ```
 

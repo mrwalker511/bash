@@ -86,7 +86,7 @@ A customer's integration engine writes lines like these:
 The question: which error messages come up most? Build the pipeline one stage at a time, and look at the output after each stage before adding the next. That's how you catch a wrong field number before it costs you.
 
 ```bash
-cd ~/code/bash/exercises/02_triage/data
+cd ~/projects/bash/exercises/02_triage/data
 grep ' ERROR ' app.log | head -n 3                     # 1. only error lines. Right lines?
 grep ' ERROR ' app.log | cut -d ' ' -f 3- | head -n 3  # 2. drop timestamp and level
 grep ' ERROR ' app.log | cut -d ' ' -f 3- | sort | uniq -c   # 3. count each message
@@ -128,7 +128,7 @@ Use `exercises/02_triage/data/app.log`:
 Open [`exercises/02_triage/triage.sh`](../exercises/02_triage/triage.sh) and write the script as one pipeline. It reads a log on stdin and prints the 3 most common error messages.
 
 ```bash
-cd ~/code/bash
+cd ~/projects/bash
 ./run-tests.sh 02_triage
 ./exercises/02_triage/triage.sh < exercises/02_triage/data/app.log   # try it by hand
 ```

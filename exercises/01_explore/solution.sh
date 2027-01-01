@@ -2,8 +2,9 @@
 # Reference answer for exercise 01. Read it after your own version passes.
 
 count_files() {
-  # wc -l pads its number with spaces on macOS, so let arithmetic expansion tidy it.
-  echo $(( $(find "$1" -type f -name "*.$2" | wc -l) ))
+  # $1 is DIR and $2 is EXT. find prints one line per file, wc -l counts the lines, and
+  # tr removes the spaces that macOS puts in front of the number.
+  find "$1" -type f -name "*.$2" | wc -l | tr -d ' '
 }
 
 newest_file() {
@@ -15,10 +16,12 @@ newest_file() {
 
 total_lines() {
   # cat joins the files, so wc counts one total instead of printing a line per file.
-  echo $(( $(cat "$1"/*.log | wc -l) ))
+  # The * is outside the quotes, so that the shell expands it.
+  cat "$1"/*.log | wc -l | tr -d ' '
 }
 
 files_mentioning() {
   # -r: search subfolders; -l: print names only; -F: treat WORD as text, not a pattern.
-  grep -rlF -- "$2" "$1" | sort
+  # grep takes the word first and the folder second, so $2 comes before $1.
+  grep -rlF "$2" "$1" | sort
 }

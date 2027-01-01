@@ -67,7 +67,7 @@ Termux is Linux with the GNU tools, so follow the Linux notes in the lessons. Th
 
 ## Optional: your own AI model as a tutor
 
-If you run a model yourself, `learn.sh` can ask it questions (`ask`) and get a hint on your exercise answer (`hint`). You don't need one: the tests already tell you what's wrong, and they're right more often. Small models make confident mistakes about Bash, so use one to explain an idea, and let the tests decide.
+If you run a model yourself, `learn.sh` can ask it questions (`ask`) and get a hint on your exercise answer (`aihint`). You don't need one: the tests already tell you what's wrong, and they're right more often. Small models make confident mistakes about Bash, so use one to explain an idea, and let the tests decide.
 
 It works with any server that offers the OpenAI-style API, such as Ollama (port 11434), LM Studio (1234) or llama.cpp's `llama-server` (8080).
 
@@ -89,4 +89,4 @@ Leave that running, and use the same `LEARN_AI_URL` as above in a second session
 
 To keep the setting, add the `export` line to `~/.bashrc`. If the server has several models, pick one with `export LEARN_AI_MODEL=name`.
 
-`hint` sends your script and its test results, and `ask` sends your question, to that address and nowhere else. Nothing is sent when `LEARN_AI_URL` isn't set.
+`aihint` sends your script and its test results, and `ask` sends your question, to that address and nowhere else. Nothing is sent when `LEARN_AI_URL` isn't set.

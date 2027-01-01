@@ -103,6 +103,43 @@ In customer work, move to Python when any of these is true:
 
 Keep Bash for what it's best at: glue between programs, a setup or deploy step, a check that has to run before anything else is installed. That last one is why this repo's [`preflight.sh`](../bin/preflight.sh), at about 200 lines, is still Bash: it checks whether Python and the rest are even there, so it can't depend on them. That's a reasoned exception, and it's written down in the script's header, which is the point: when you break a guideline, know why and say so.
 
+### Before you start the exercise
+
+**Knowing which job failed.** Save each job's PID in an array, in the order you start them. Later, `wait` on each PID gives you that job's exit status, even if it ended long ago:
+
+```bash
+hosts=(app-01 app-02 app-03)
+pids=()
+workdir="$(mktemp -d)"
+for i in "${!hosts[@]}"; do                          # the indexes: 0, 1, 2
+  ping -c 1 "${hosts[$i]}" > "$workdir/$i.log" 2>&1 &
+  pids+=("$!")
+done
+for i in "${!hosts[@]}"; do
+  code=0
+  wait "${pids[$i]}" || code=$?                      # this job's own exit status
+  echo "${hosts[$i]}: $code"
+done
+```
+
+Everything shares the index: job 1 is `hosts[1]`, `pids[1]` and `1.log`. Naming the log files by number also avoids trouble with file names that have spaces or slashes in them.
+
+**Running a command you were given.** A command's name can come from a variable: `"$cmd" "$file"` runs whatever `cmd` holds, with `file` as its argument.
+
+**Stopping the jobs when you're stopped.** Put it in the cleanup function that `trap` runs (B7). `jobs -p` lists the PIDs of your background jobs. Here the missing quotes are on purpose, so that each PID becomes its own argument:
+
+```bash
+cleanup() {
+  local pids
+  pids="$(jobs -p)"
+  if [[ -n "$pids" ]]; then
+    # shellcheck disable=SC2086 # split the list of PIDs on purpose
+    kill $pids 2>/dev/null
+  fi
+  rm -rf -- "$workdir"
+}
+```
+
 ## Try it
 
 1. Start `sleep 300 &`, find it with `pgrep -fl sleep`, stop it with `kill`, and check `$?` after `wait` on its PID. Which number is it, and why?
@@ -129,6 +166,16 @@ Open [`exercises/08_batch/batch.sh`](../exercises/08_batch/batch.sh). It runs a 
 cd ~/projects/bash
 ./run-tests.sh 08_batch
 ```
+
+<details><summary>Stuck? Hints</summary>
+
+- **Put two examples together:** the `max` loop from "Background jobs and `wait`", which limits how many run, and the `hosts` loop, which remembers the PIDs.
+- **Leave out `set -e`.** Jobs are expected to fail here, and you check each status yourself. `set -uo pipefail` is fine.
+- **After the options,** the first argument is the command. Save it, `shift`, and the files are what's left: `files=("$@")`.
+- **The report** comes after every job has finished: one line per file on standard output, then `tail -n 5` of each failed job's log on standard error.
+- **Killed?** `trap 'exit 143' TERM` and `trap 'exit 130' INT`. Exiting then runs your `EXIT` trap, which stops the jobs.
+
+</details>
 
 **Done when:** it prints `7 passed, 0 failed`, and ShellCheck has nothing to say about your script. Then compare with `solution.sh` and note one difference.
 

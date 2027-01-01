@@ -3,7 +3,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: ${0##*/} payers|errors|redact FILE" >&2
+  echo "usage: report.sh payers|errors|redact FILE" >&2
   exit 2
 }
 

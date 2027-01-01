@@ -103,6 +103,27 @@ This is the exercise, nearly. What's left is tidying the output.
 
 A pipeline succeeds or fails according to its **last** command only. In `grep ERROR missing.log | wc -l`, `grep` fails (no such file) but `wc` succeeds and prints `0`, so the pipeline reports success. That's usually not what you want in a script. [B7](b7-production-scripts.md#strict-mode-and-where-it-stops-protecting-you) shows `set -o pipefail`, which makes a pipeline fail if any part of it fails.
 
+### Before you start the exercise
+
+This exercise is a whole **script**, a file of commands you run by its name, and not a function. Two things to know:
+
+**A script passes its input to its first command.** In `./script.sh < app.log`, nothing inside the script has to mention `app.log`. The first command, if you give it no file name, reads whatever was sent in:
+
+```bash
+#!/usr/bin/env bash
+# first-names.sh: the first word of each line, sorted, without duplicates
+cut -d ' ' -f 1 | sort -u
+```
+
+Run it as `./first-names.sh < people.txt` or `cat people.txt | ./first-names.sh`. Leave the first line of the file as it is: it says to run the file with Bash, and B3 explains it.
+
+**Where your answer goes.** The exercise file ends with these two lines. Delete them and put your pipeline there:
+
+```bash
+echo "not written yet" >&2
+exit 1
+```
+
 ## Try it
 
 Use `exercises/02_triage/data/app.log`:
@@ -132,6 +153,15 @@ cd ~/projects/bash
 ./run-tests.sh 02_triage
 ./exercises/02_triage/triage.sh < exercises/02_triage/data/app.log   # try it by hand
 ```
+
+<details><summary>Stuck? Hints</summary>
+
+- **Work on the real file first.** Go to `exercises/02_triage/data` and build the pipeline at the prompt, as in the worked example. When the output is right, move it into the script and take out the file name `app.log`.
+- **Too many lines counted?** Check the spaces around `ERROR`.
+- **The message is cut short?** `-f 3` is one word. `-f 3-` is the third word and everything after it.
+- **The output looks right but the test fails?** Look for spaces before the count, and remove them with the `sed` command in the "Linux and macOS" note.
+
+</details>
 
 **Done when:** it prints `5 passed, 0 failed`. Then compare with `solution.sh` and note one difference.
 

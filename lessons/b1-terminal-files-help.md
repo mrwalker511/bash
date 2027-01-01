@@ -26,6 +26,7 @@ ls -l /tmp
 pwd                 # print working directory: the folder you're "in"
 ls                  # list what's here
 ls -la              # long format, including hidden entries (names starting with .)
+ls -t               # newest first; ls -S puts the biggest first
 cd ~/projects/bash      # change directory; ~ is your home folder
 cd ..               # up one level
 cd -                # back to where you just were
@@ -46,6 +47,19 @@ file export.bin           # guess what kind of file it is
 ```
 
 `tail -f` is how you watch a service's log while you reproduce a bug. `less` is how you read a log too big for the screen without loading it into an editor.
+
+### Joining commands with a pipe
+
+The `|` character, called a **pipe**, sends what one command prints into the next command, instead of to your screen. Read it as "then":
+
+```bash
+ls | head -n 3            # list the folder, then keep the first 3 lines
+ls | wc -l                # list the folder, then count the lines: how many entries?
+cat a.log b.log | wc -l   # join two files, then count the lines of both together
+ls | sort -r              # list the folder, then sort the lines; -r reverses the order
+```
+
+`cat` with several files prints one after the other, as if they were a single file. `sort` on its own puts lines in alphabetical order. [B2](b2-pipes-redirection.md) is all about pipes; this is enough for now.
 
 ### Making, copying, moving and deleting
 
@@ -119,6 +133,83 @@ The last line matters. If the customer sent a credential, don't open or copy it:
 
 Each answer should lead to the next question. That habit, one small question, one command, read the answer, is most of what working in a shell is.
 
+### Before you start the exercise
+
+So far you've typed commands. The exercise asks you to save commands as **functions**, which needs four more ideas.
+
+**1. A function is a command you make yourself.** Give it a name, then `()`, then put the commands to run between `{` and `}`. Type this at the prompt:
+
+```bash
+count_entries() {
+  ls | wc -l
+}
+count_entries             # runs the command inside, like any other command
+```
+
+**2. `$1` and `$2` are the values you type after its name.** That function only works on the folder you're in. To let whoever runs it choose, use `$1`, which stands for the first value, and `$2`, which stands for the second:
+
+```bash
+cd ~/projects/bash        # the examples use this training's own folders
+count_entries() {
+  ls "$1" | wc -l
+}
+count_entries lessons     # $1 is lessons, so it runs: ls lessons | wc -l
+count_entries docs        # $1 is docs, so it runs: ls docs | wc -l
+
+find_word() {
+  grep "$1" "$2"
+}
+find_word make README.md  # $1 is make, $2 is README.md: grep make README.md
+```
+
+These values are called **arguments**. When an exercise says `count_files DIR EXT`, it means `$1` will be DIR and `$2` will be EXT. You need them because the tests run your function on folders of their own, whose names you can't know in advance.
+
+**3. Put `"$1"` in double quotes, and mind where the `*` goes.** Quotes keep a name with a space in one piece ([B3](b3-variables-quoting.md) explains why). A `*` inside quotes isn't expanded by the shell, so:
+
+```bash
+ls "$1"/*.md                    # star outside the quotes: the shell finds the files
+find "$1" -name "*.md"          # star inside: find gets the pattern, as find needs
+find "$1" -name "draft-$2.*"    # $2 is still filled in between double quotes
+```
+
+With single quotes, `'draft-$2.*'`, the `$2` would not be filled in.
+
+**4. Print exactly what's asked.** `wc -l notes.md` prints the name after the number, and with several files it prints one line for each. Send it text through a pipe and it prints the number alone. On a Mac that number has spaces in front, which `tr -d ' '` (delete every space) removes:
+
+```bash
+cat notes.md | wc -l | tr -d ' '
+```
+
+**Putting it together.** Here's the method for every exercise in this training, on a question that isn't in yours: print the name of the biggest file in a folder.
+
+```bash
+ls -S lessons               # 1. get it working at the prompt, on a real folder
+ls -S lessons | head -n 1   # 2. add one step at a time, looking at the output each time
+largest_file() {            # 3. wrap it in a function, with $1 in place of the real folder
+  ls -S "$1" | head -n 1
+}
+largest_file exercises      # 4. try it on a different folder
+```
+
+**Where your answer goes.** Each function in the exercise file starts like this:
+
+```bash
+count_files() {
+  echo "not written yet" >&2
+  return 1
+}
+```
+
+Those two lines only say that you haven't written it yet. Delete both and put your command there. Leave the name, the `{` and the `}`. To try your function by hand, load the file with `source`, which reads its functions into the shell you're typing in:
+
+```bash
+cd ~/projects/bash
+source exercises/01_explore/explore.sh
+count_files lessons md
+```
+
+After you change the file, run `source` again. Then run the tests. A failing test shows what it `expected` and the `actual` text your function printed; `''` means it printed nothing.
+
 ## Try it
 
 Do these in `~/projects/bash`, this training's folder, without looking anything up beyond `man` and `help`:
@@ -147,6 +238,16 @@ Open [`exercises/01_explore/explore.sh`](../exercises/01_explore/explore.sh). It
 cd ~/projects/bash
 ./run-tests.sh 01_explore
 ```
+
+<details><summary>Stuck? Hints</summary>
+
+- **Start at the prompt.** Solve each one for a real folder first, such as `lessons`, then swap in `$1` and `$2`.
+- **`count_files`:** two steps, find the files and count them. The name pattern is a star, a dot, then `$2`. Use `-type f` to count only files, and remove the spaces from the number.
+- **`newest_file`:** the same shape as `largest_file` above, with a different option for `ls`.
+- **`total_lines`:** if you get several lines, you gave `wc` the files. Join them into one stream first.
+- **`files_mentioning`:** "Finding things" has the three `grep` options you need: search subfolders, names only, plain text. `grep` takes the word first and the folder second, and here they arrive the other way round. Sort at the end.
+
+</details>
 
 **Done when:** it prints `7 passed, 0 failed`. Then open `solution.sh` in the same folder and write down one difference from your answer.
 

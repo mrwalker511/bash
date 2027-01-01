@@ -10,6 +10,64 @@ The slowest part of an install at a customer is finding out, one failure at a ti
 
 It's also a good fit for Bash, even at around 200 lines, past the 100-line point where Google's guide says to switch languages (B8): it runs before anything else is installed, so it can't count on Python being there.
 
+### Before you start the exercise
+
+Most of the preflight is things you've already written. These pieces are new:
+
+**Splitting a line into an array.** `read -r -a` puts each word of a line into an array, so you can count the words before you trust them:
+
+```bash
+line="disk /data 2048   # room for the image"
+line="${line%%#*}"                    # remove a comment: from the first # to the end
+read -r -a words <<< "$line"
+echo "${#words[@]}"                   # 3: disk, /data and 2048
+echo "${words[0]}"                    # disk
+```
+
+A `case` can check the kind and the number of words together: `case "${words[0]}:${#words[@]}" in disk:3) ... ;;`. Skip the line when there are no words, before you look at `words[0]`.
+
+**Splitting on something other than spaces.** Set `IFS` just for that one `read`:
+
+```bash
+IFS=- read -r -a date_parts <<< "2026-12-14"
+echo "${date_parts[0]}"               # 2026
+```
+
+**Comparing part by part.** To tell whether 2.10 is at least 2.9, split both on dots and compare the first parts, then the second, and so on. The first difference decides. When one version has fewer parts, `${a[i]:-0}` gives 0 for a part that isn't there. Put `10#` before each part, in case of a leading zero. If no part differs, the versions are equal, which counts as "at least".
+
+**Reading a version out of a sentence.** Tools print theirs in different ways, so look for the first number with dots in it:
+
+```bash
+git --version | head -n 1 | grep -Eo '[0-9]+(\.[0-9]+)+' | head -n 1
+```
+
+`grep` fails when it finds nothing, and with `set -e` that would stop your script, so add `|| true` inside the `$( )` that captures it.
+
+**Free disk space.** `df -Pk PATH` prints a heading, then one line whose fourth field is the free space in kilobytes:
+
+```bash
+df -Pk . | awk 'NR == 2 { print $4 }'
+```
+
+**Does an address answer?** Any HTTP status means yes, even 404. `-w '%{http_code}'` from B7 prints `000` when nothing answered:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://example.com || true
+```
+
+**The order of work:** read the whole file into an array of good lines, stopping with status 2 at the first bad one. Only then loop over the array and run the checks. Keep three counters for the summary.
+
+<details><summary>Stuck? Hints</summary>
+
+- **Start small:** read the file, and handle only `env` checks and the summary line. `./run-tests.sh 09_preflight -k env` runs just that test. Then add one kind of check at a time.
+- **One function for every result:** `report PASS "tool git"` prints the line and adds 1 to the right counter. That's also the one place to handle `-q`.
+- **`env`:** you wrote this in exercise 05, including the pattern for a valid name.
+- **Bad lines:** besides the number of words, check that a version matches `^[0-9]+(\.[0-9]+)*$` and that MIN_MB is digits.
+- **Megabytes:** `df` gives kilobytes, so compare with `min_mb * 1024`.
+- **A missing tool is a FAIL,** a version you can't read is a WARN, and so is a `url` check without `curl`.
+
+</details>
+
 ## Steps
 
 Do them in order. Tick a box when its **Done when** line is true.

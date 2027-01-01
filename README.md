@@ -122,3 +122,10 @@ You don't need to read these front to back. Each module links the sections it us
 - [The POSIX shell and utilities standard](https://pubs.opengroup.org/onlinepubs/9799919799/), for what's portable across systems.
 - [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html), one team's rules for shell in production.
 - [The jq manual](https://jqlang.org/manual/).
+
+## License
+
+- **Code:** [MIT](LICENSE). That's every script, test and build file, and the code examples in the lessons. Use them at work, change them, and keep the copyright notice.
+- **Lessons and docs:** [CC BY 4.0](LICENSE-docs.txt) ([summary](https://creativecommons.org/licenses/by/4.0/)). That's the text of this README, `lessons/` and `docs/`. Share and adapt it, including commercially, as long as you give credit, link to the license and say what you changed.
+
+Short quotations from other sources belong to their authors.

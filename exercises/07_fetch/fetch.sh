@@ -11,7 +11,9 @@
 #      (mktemp), and mv it onto DEST only when everything has succeeded.
 #   3. Retry a failed download, up to ATTEMPTS tries in all. Wait FETCH_BACKOFF seconds
 #      (default 1; it may be a fraction such as 0.2) before the second try, then double
-#      the wait each time.
+#      the wait each time. Don't retry an HTTP 4xx answer such as 404, which won't change:
+#      exit 1 at once. The exceptions are 408 and 429, which mean "try again later".
+#      curl's -w '%{http_code}' prints the HTTP status.
 #   4. With -s: check the download's SHA-256 before moving it. On a mismatch, exit 1 and
 #      leave DEST as it was. If DEST already matches, exit 0 without downloading.
 #   5. Remove the temporary file whatever happens, including when the script is killed
@@ -21,7 +23,7 @@
 #      nothing on standard output.
 #   7. Exit 0 on success, 1 when the download or checksum fails, 2 for usage problems
 #      (unknown option, wrong number of arguments, -r not a whole number of 1 or more,
-#      -s not 64 hex characters, DEST's folder missing or not writable).
+#      -s not 64 hex characters, DEST's folder missing or not writable, DEST itself a folder).
 # It must work on Linux and macOS: sha256sum may not exist on a Mac, where the command
 # is shasum -a 256.
 #

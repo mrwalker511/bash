@@ -172,6 +172,16 @@ What could be better, as a learning exercise: its main logic runs at the top lev
 4. Inside a function, compare `local n="$(false)"; echo $?` with `local m; m="$(false)"; echo $?`.
 5. Run `bash -c 'source ~/code/bash/exercises/03_names/solution.sh; slugify "Acme Health/East"'`.
 
+<details><summary>Answers</summary>
+
+1. `is_weekday() { (($(date +%u) <= 5)); }`. The function's exit status is that of its last command, so no `return` is needed. Use it as `if is_weekday; then echo work; fi`.
+2. `f=("a b.txt" "c d.txt" "e f.txt"); echo "${#f[@]}"; printf '[%s]\n' "${f[@]}"` prints 3, then each name whole.
+3. Use `while getopts ":n:v" opt`, then `shift $((OPTIND - 1))` and `printf '%s\n' "$@"`. `-vn Dana a b` sets both options and leaves `a` and `b`; `-n` alone reaches your `:)` branch, and `-x` the `*)` branch.
+4. 0, then 1. `local n="$(false)"` reports the status of `local`; the plain assignment reports that of `false`.
+5. It prints `acme-health-east`. `source` defined the function in that new Bash process, which then called it.
+
+</details>
+
 ## Exercise
 
 Open [`exercises/05_envcheck/envcheck.sh`](../exercises/05_envcheck/envcheck.sh). It checks that the environment variables a deploy needs are set, from arguments or a file, with `-q` and `-h`, and never prints a value, because the values are API keys and passwords. Build it with the layout above: functions, `main`, `getopts`.

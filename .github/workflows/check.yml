@@ -1,16 +1,19 @@
 name: check
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
 
 jobs:
   linux:
-    name: ShellCheck and tests (Linux)
+    name: ShellCheck, tests and docs (Linux)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: sudo apt-get update && sudo apt-get install -y shellcheck jq
       - run: bash --version | head -n 1 && shellcheck --version | sed -n 2p
       - run: make check
@@ -18,11 +21,11 @@ jobs:
   macos:
     # The same tests on macOS, where sed, awk, grep, date and friends are the BSD versions
     # and /bin/bash is 3.2. Homebrew's Bash 5 goes first on PATH, as the setup step asks.
-    name: Tests (macOS)
+    name: Tests and docs (macOS)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: brew install bash jq
       - run: echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
       - run: bash --version | head -n 1
-      - run: ./run-tests.sh --solutions
+      - run: make exercises template claims docs

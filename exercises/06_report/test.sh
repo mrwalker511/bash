@@ -33,6 +33,9 @@ test_errors_ties_alphabetical() {
     '{"status":"ok"}' >t.jsonl
   run "$TARGET" errors t.jsonl
   assert_eq $'1 alpha\n1 zeta' "$out"
+  printf '%s\n' '{"status":"error","error":{"code":"rate limited"}}' >t.jsonl
+  run "$TARGET" errors t.jsonl
+  assert_eq "1 rate limited" "$out" "print the whole code, even with a space in it"
 }
 
 test_errors_bad_json_fails() {

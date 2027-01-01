@@ -8,7 +8,7 @@
 
 The slowest part of an install at a customer is finding out, one failure at a time, what their machine doesn't have: Docker is a version too old, the API key isn't set, the data disk is full, the firewall blocks the endpoint. A preflight finds all of it in one run, before anything changes, and gives their engineer a list to fix. Security teams at hospitals and banks often allow outbound traffic only to approved endpoints, and many have been burned by a password stored in a script. A preflight that proves the approved endpoints answer, and checks that secrets exist without ever printing them, is exactly the kind of thing that earns a security team's trust.
 
-It's also a good fit for Bash, even at around 180 lines, past the 100-line point where Google's guide says to switch languages (B8): it runs before anything else is installed, so it can't count on Python being there.
+It's also a good fit for Bash, even at around 200 lines, past the 100-line point where Google's guide says to switch languages (B8): it runs before anything else is installed, so it can't count on Python being there.
 
 ## Steps
 
@@ -23,7 +23,7 @@ Do them in order. Tick a box when its **Done when** line is true.
   shellcheck exercises/09_preflight/preflight.sh
   ```
 
-  **Done when:** `13 passed, 0 failed`, and ShellCheck prints nothing.
+  **Done when:** `14 passed, 0 failed`, and ShellCheck prints nothing.
 
 - [ ] **2. Compare with the reference version** (short)  
   Read [`bin/preflight.sh`](../bin/preflight.sh). Look in particular at `version_ge`, which compares versions part by part so that 2.10 beats 2.9, and at how `main` reads and checks the whole file before running any check.  
@@ -33,7 +33,7 @@ Do them in order. Tick a box when its **Done when** line is true.
   Make a repo for the scripts you'll carry from customer to customer, and put your preflight and your `fetch.sh` from B7 in it:
 
   ```bash
-  mkdir -p ~/code/ops-scripts/scripts ~/code/ops-scripts/tests && cd ~/code/ops-scripts && git init
+  mkdir -p ~/code/ops-scripts/scripts ~/code/ops-scripts/tests && cd ~/code/ops-scripts && git init -b main
   cp ~/code/bash/exercises/09_preflight/preflight.sh scripts/preflight.sh
   cp ~/code/bash/exercises/07_fetch/fetch.sh scripts/fetch.sh
   chmod +x scripts/*.sh
@@ -142,14 +142,17 @@ Do them in order. Tick a box when its **Done when** line is true.
 
   ```yaml
   name: check
-  on: [push, pull_request]
+  on:
+    push:
+      branches: [main]
+    pull_request:
   permissions:
     contents: read
   jobs:
     check:
       runs-on: ubuntu-latest
       steps:
-        - uses: actions/checkout@v4
+        - uses: actions/checkout@v5
         - run: sudo apt-get update && sudo apt-get install -y shellcheck
         - run: shellcheck -x scripts/*.sh tests/*.sh
         - run: tests/run.sh
@@ -167,7 +170,7 @@ Do them in order. Tick a box when its **Done when** line is true.
   docker run --rm -v "$PWD":/kit -w /kit alpine sh scripts/preflight.sh preflight.checks
   ```
 
-  The Ubuntu image has Bash but not Docker, git or curl, so expect several FAIL lines, a WARN for the url check, and exit status 1. That's the preflight doing its job. The Alpine image has no Bash at all (B8), and its BusyBox `sh` lacks features the script uses, such as arrays, so the second command stops with an error.  
+  The Ubuntu image has Bash but not Docker, git or curl, so expect several FAIL lines, a WARN for the url check, and exit status 1. That's the preflight doing its job. The Alpine image has no Bash at all (B8), and its BusyBox `sh` lacks features the script uses, such as arrays and `<<<`, so the second command stops with a syntax error.  
   **Done when:** you've read every line of the Ubuntu output and it tells a customer's engineer exactly what to install, and you've written in the repo's README what the Alpine result means and what to do about it (install Bash first, or document that the script needs it).
 
 - [ ] **7. Write the README** (short)  
@@ -215,7 +218,7 @@ Do them in order. Tick a box when its **Done when** line is true.
 
     </details>
 
-4. The preflight is about 180 lines of Bash, and Google's guide says to rewrite at 100. Defend or reject keeping it in Bash.
+4. The preflight is about 200 lines of Bash, and Google's guide says to rewrite at 100. Defend or reject keeping it in Bash.
 
     <details><summary>Answer</summary>
 

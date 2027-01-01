@@ -63,12 +63,12 @@ fi
 count=$(grep -c ' ERROR ' app.log)
 if ((count > 10)); then echo "noisy"; fi
 ((total += count))
-percent=$((passed * 100 / total))   # whole numbers only: 2/3 * 100 gives 66
+percent=$((passed * 100 / total))   # whole numbers only, rounded down: 2 of 3 gives 66
 ```
 
-Bash arithmetic is whole numbers only, and it reads a number with a leading zero as octal, so `$((08 + 1))` is an error. That bites with dates and times: `hour=$(date +%H)` gives `08` at 8 a.m. Write `$((10#$hour + 1))` to force base 10. For decimals, use `awk` (B6) or a real language.
+Multiply before you divide: `passed / total * 100` gives 0 for 2 of 3, because `2 / 3` is already 0. Bash also reads a number with a leading zero as octal, so `$((08 + 1))` is an error. That bites with dates and times: `hour=$(date +%H)` gives `08` at 8 a.m. Write `$((10#$hour + 1))` to force base 10. For decimals, use `awk` (B6) or a real language.
 
-Inside `(( ))`, a word is treated as a variable name and evaluated. So never put untrusted input there without checking it first: check that it's digits with `[[ "$x" =~ ^[0-9]+$ ]]`.
+Inside `(( ))`, a word is treated as a variable name and evaluated. A value such as `a[$(some command)]` even runs the command. So never put untrusted input there, or next to `-eq` and friends inside `[[ ]]`, without checking it first: check that it's digits with `[[ "$x" =~ ^[0-9]+$ ]]`.
 
 ### `case`: matching one value against patterns
 
@@ -105,7 +105,7 @@ done < servers.txt
 1. **A last line without a newline is skipped.** `read` fills the variable but reports failure at the end of the file, so the loop stops before using it. Write `while IFS= read -r line || [[ -n "$line" ]]` to handle files from editors that don't end with a newline.
 2. **Variables set inside `cmd | while` are lost.** Each part of a pipeline runs in a subshell, so a counter incremented in the loop is back to 0 afterwards. Feed the loop with a redirect instead: `done < file`, or `done < <(cmd)` for a command's output (`<(cmd)` is process substitution: the command's output, readable like a file).
 
-If `servers.txt` has no newline at all between its last two entries, nothing in Bash can split them for you: look at the data (`cat -A` on Linux, `cat -e` on macOS, shows line ends as `$`).
+If `servers.txt` has no newline at all between its last two entries, nothing in Bash can split them for you: look at the data (`cat -e` shows each line end as `$`, and a Windows line end as `^M$`).
 
 ### Worked example: check a customer's export before you load it
 
@@ -158,6 +158,16 @@ Three things to notice. The `[[ -e "$f" ]] || continue` line handles an empty fo
 4. Count the lines of a file in a `cat file | while read` loop and print the count after the loop. Then fix it with `done < file`.
 5. Write a `case` that prints "csv", "json" or "other" for a file name in `$1`.
 
+<details><summary>Answers</summary>
+
+1. 1, then 2. 1 means grep ran and found nothing; 2 means it couldn't do its job. A script that treats both as "no match" hides a missing file.
+2. `if (($(find /var/log -type f 2>/dev/null | wc -l) > 100)); then echo big; fi`.
+3. "value too great for base": `08` is read as octal. Write `echo $((10#$hour + 1))`, which prints 9.
+4. The first version prints 0 (or whatever the count was before the loop), because the loop ran in a subshell. With `n=0; while read -r _; do n=$((n + 1)); done < file; echo "$n"` the count survives.
+5. `case "$1" in *.csv) echo csv ;; *.json) echo json ;; *) echo other ;; esac`.
+
+</details>
+
 ## Exercise
 
 Open [`exercises/04_gate/gate.sh`](../exercises/04_gate/gate.sh). It's an eval gate in Bash: it reads a results file of `ID pass|fail` lines, prints the pass rate, and exits 0 or 1 against a threshold, or 2 when it's called wrong. It has to get the threshold comparison exactly right with whole-number arithmetic.
@@ -183,15 +193,15 @@ cd ~/code/bash
 
     <details><summary>Answer</summary>
 
-    `[[ ]]` is part of Bash's syntax and doesn't word-split or glob variables inside it. `[ ]` is an ordinary command, so an empty `$name` disappears and it sees `[ == "" ]`, a syntax error; a name with spaces becomes several words. With `[ ]`, quote: `[ "$name" = "" ]`.
+    `[[ ]]` is part of Bash's syntax and doesn't word-split or glob variables inside it. `[ ]` is an ordinary command, so an empty `$name` disappears and it sees `[ == "" ]`, which fails with "unary operator expected"; a name with spaces becomes several words. With `[ ]`, quote: `[ "$name" = "" ]`.
 
     </details>
 
-3. A gate computes `percent=$((passed * 100 / total))` and then checks `((percent >= threshold))`. With 2 of 3 passing and a threshold of 66.67, how can it go wrong, and what's the exact way?
+3. A teammate's gate works out the pass rate with `awk`, rounds it with `printf "%.0f"`, and compares that with a whole-number threshold. 2 of 3 pass and the threshold is 67. What does the gate say, what should it say, and how do you compare exactly in Bash?
 
     <details><summary>Answer</summary>
 
-    Whole-number division rounds 66.67 down to 66, and Bash can't hold 66.67 at all. Compare without dividing: `((passed * 100 >= threshold * total))` with a whole-number threshold, or do decimal math in `awk`. Exercise 04 checks this.
+    It says PASS, because 66.67 rounds to 67, but 66.67% is below 67%, so it should say FAIL. Compare without dividing, so nothing is rounded: `((passed * 100 >= threshold * total))`. Here that's 200 against 201. (Bash's own division rounds down, which happens to be safe with a whole-number threshold: it can never lift a rate up to the threshold.) Exercise 04 checks this.
 
     </details>
 

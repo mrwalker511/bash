@@ -1,11 +1,11 @@
-.PHONY: check lint exercises template
+.PHONY: check lint exercises template claims docs
 
-# Every shell file in the track: the runner, the test helpers, the kit's scripts, the
+# Every shell file in the repo: the runner, the test scripts, the finished scripts, the
 # template, and each exercise's stub, reference answer and tests.
-SCRIPTS := run-tests.sh test/lib.sh $(wildcard bin/*.sh templates/*.sh exercises/*/*.sh)
+SCRIPTS := run-tests.sh $(wildcard test/*.sh bin/*.sh templates/*.sh exercises/*/*.sh)
 
-# What CI runs: lint everything, then check every reference answer and the template.
-check: lint exercises template
+# What CI runs. "make -j 4 check" runs the parts at the same time.
+check: lint exercises template claims docs
 
 lint:
 	shellcheck -x $(SCRIPTS)
@@ -20,3 +20,11 @@ template:
 	./templates/script.sh -n example >/dev/null 2>&1
 	! ./templates/script.sh -x >/dev/null 2>&1
 	@echo "template ok"
+
+# What the lessons say about Bash and the tools, tried for real on this machine.
+claims:
+	./test/claims.sh
+
+# Links, headings, test counts, and the syntax of every example in the lessons.
+docs:
+	./test/check-docs.sh

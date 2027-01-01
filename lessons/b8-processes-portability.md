@@ -68,10 +68,10 @@ find data -name '*.csv' -print0 | xargs -0 -n 1 -P 4 ./load.sh
 
 ```bash
 ssh app-01 'df -h /data && systemctl is-active app'
-ssh app-01 bash -s -- /data < preflight.sh     # run a local script there, with /data as $1
+ssh app-01 bash -s -- /data < check-disk.sh    # run a local script there, with /data as $1
 ```
 
-The command string after `ssh host` is parsed twice: once by your shell, then again by the shell on the far side. Single quotes keep your shell's hands off it. For anything longer than a line, send a script on stdin with `bash -s`, as in the second line, instead of fighting nested quotes. On a customer's machines, agree first on what you're allowed to run, and keep a log of what you ran.
+The command string after `ssh host` is parsed twice: once by your shell, then again by the shell on the far side. Single quotes keep your shell's hands off it. For anything longer than a line, send a script on stdin with `bash -s`, as in the second line, instead of fighting nested quotes. Inside a `while read` loop, use `ssh -n`: otherwise `ssh` reads the rest of the loop's input and the loop ends after one host. On a customer's machines, agree first on what you're allowed to run, and keep a log of what you ran.
 
 ### Linux and macOS: the differences that bite
 
@@ -85,10 +85,10 @@ The command string after `ssh host` is parsed twice: once by your shell, then ag
 | SHA-256 of a file | `sha256sum f` | `shasum -a 256 f` | Check which exists with `command -v`, as `fetch.sh` does |
 | Time limit on a command | `timeout 30 cmd` | not installed by default | `curl --max-time`, or your own background job and `kill` |
 | File locking | `flock` | not available | `mkdir lockdir` succeeds for exactly one process, so it works as a lock |
-| Counts from `wc`, `uniq -c` | padded | padded differently | `$(( $(wc -l < f) ))`, or `sed 's/^ *//'` |
+| Counts from `wc -l < f`, `uniq -c` | `wc` not padded, `uniq` padded | both padded, by different amounts | `$(( $(wc -l < f) ))`, or `sed 's/^ *//'` |
 | Bash itself | 5.x | 3.2 at `/bin/bash` | `#!/usr/bin/env bash` with Homebrew's Bash first on `PATH` |
 
-The same split exists inside containers. Many images have no Bash at all: Alpine's `/bin/sh` is BusyBox, and Debian's is `dash`. A Dockerfile's `RUN` line runs with `/bin/sh -c`. So a script that runs in a container either installs Bash, or is written for POSIX `sh` with `#!/bin/sh`. ShellCheck checks a `#!/bin/sh` script for Bash-only features, like `[[ ]]` and arrays, and flags each one.
+The same split exists inside containers. Some images have no Bash at all: Alpine has only BusyBox's `sh`. Debian and Ubuntu images include Bash, but their `/bin/sh` is `dash`, which doesn't have Bash's extras. A Dockerfile's `RUN` line runs with `/bin/sh -c`. So a script that runs in a container either installs Bash, or is written for POSIX `sh` with `#!/bin/sh`. ShellCheck checks a `#!/bin/sh` script for Bash-only features, like `[[ ]]` and arrays, and flags each one.
 
 ### When to stop writing Bash
 
@@ -101,7 +101,7 @@ In customer work, move to Python when any of these is true:
 - Error handling spans several steps that each need their own recovery.
 - You need tests beyond "run it and check the output", or other people will extend it.
 
-Keep Bash for what it's best at: glue between programs, a setup or deploy step, a check that has to run before anything else is installed. That last one is why the kit's [`preflight.sh`](../bin/preflight.sh), at about 180 lines, is still Bash: it checks whether Python and the rest are even there, so it can't depend on them. That's a reasoned exception, and it's written down in the script's purpose, which is the point: when you break a guideline, know why and say so.
+Keep Bash for what it's best at: glue between programs, a setup or deploy step, a check that has to run before anything else is installed. That last one is why this repo's [`preflight.sh`](../bin/preflight.sh), at about 200 lines, is still Bash: it checks whether Python and the rest are even there, so it can't depend on them. That's a reasoned exception, and it's written down in the script's header, which is the point: when you break a guideline, know why and say so.
 
 ## Try it
 
@@ -110,6 +110,16 @@ Keep Bash for what it's best at: glue between programs, a setup or deploy step, 
 3. Run three `sleep 1` commands in parallel with `&` and `wait`, and time the whole thing with `time`.
 4. With `find -print0` and `xargs -0 -P 2`, run `wc -l` on every CSV under `exercises/`.
 5. Rewrite `sed -i 's/Medicaid/MCD/' copy.csv` in the form that works on both Linux and macOS, and check the result.
+
+<details><summary>Answers</summary>
+
+1. 143, which is 128 + 15: TERM is signal 15.
+2. 1, then 2. `( )` is a subshell, so its change is lost; `{ }` runs in the current shell.
+3. `time { sleep 1 & sleep 1 & sleep 1 & wait; }` takes about 1 second, not 3.
+4. `find exercises -name '*.csv' -print0 | xargs -0 -n 1 -P 2 wc -l`.
+5. `cp exercises/06_report/data/claims.csv copy.csv`, then `sed -i.bak 's/Medicaid/MCD/' copy.csv && rm copy.csv.bak`. `grep -c MCD copy.csv` prints 3.
+
+</details>
 
 ## Exercise
 
@@ -156,7 +166,7 @@ cd ~/code/bash
 
     </details>
 
-5. Review of B7: why does the kit's `fetch.sh` write the download to a temporary file in the destination's own folder, not in `/tmp`?
+5. Review of B7: why does this repo's `fetch.sh` write the download to a temporary file in the destination's own folder, not in `/tmp`?
 
     <details><summary>Answer</summary>
 

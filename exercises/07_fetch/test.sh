@@ -15,8 +15,10 @@ make_source() {
   url="file://$PWD/src/claims.csv"
 }
 
-# A fake curl: fails (exit 7, "couldn't connect") $FAKE_FAILS times, counting in a file,
-# then hands over to the real curl. Every call is logged to fakebin/calls.
+# A fake curl: fails $FAKE_FAILS times, counting in a file, then hands over to the real
+# curl. It fails with exit 7 ("couldn't connect") or, when $FAKE_HTTP is set, the way
+# curl -f does for that HTTP status: exit 22, and the status printed where -w asks for it.
+# Every call is logged to fakebin/calls.
 make_flaky_curl() {
   local real
   real="$(command -v curl)"
@@ -27,7 +29,20 @@ make_flaky_curl() {
 echo "\$*" >>"$PWD/fakebin/calls"
 n=\$((\$(cat "$PWD/fakebin/count") + 1))
 echo "\$n" >"$PWD/fakebin/count"
-if ((n <= \${FAKE_FAILS:-0})); then exit 7; fi
+if ((n <= \${FAKE_FAILS:-0})); then
+  code="\${FAKE_HTTP:-000}"
+  for arg in "\$@"; do
+    case "\$arg" in
+      *%{http_code}* | *%{response_code}*)
+        arg="\${arg//%\{http_code\}/\$code}"
+        printf '%b' "\${arg//%\{response_code\}/\$code}"
+        ;;
+    esac
+  done
+  [[ "\$code" == 000 ]] && exit 7
+  echo "curl: (22) The requested URL returned error: \$code" >&2
+  exit 22
+fi
 exec "$real" "\$@"
 FAKE
   chmod +x fakebin/curl
@@ -80,6 +95,28 @@ test_gives_up_after_attempts() {
   assert_eq "4" "$(cat fakebin/count)" "exactly 4 tries with -r 4"
   assert_no_file out/claims.csv
   assert_eq "0" "$(leftovers)"
+}
+
+test_http_404_is_not_retried() {
+  make_source
+  make_flaky_curl
+  FAKE_HTTP=404 FAKE_FAILS=10 run "$TARGET" -r 4 "$url" out/claims.csv
+  assert_status 1
+  assert_eq "1" "$(cat fakebin/count)" "a 404 won't change, so try only once"
+  assert_contains "$err" "claims.csv" "the error message should name the URL"
+  assert_eq "0" "$(leftovers)"
+}
+
+test_http_429_and_503_are_retried() {
+  make_source
+  make_flaky_curl
+  local code
+  for code in 429 503; do
+    echo 0 >fakebin/count
+    FAKE_HTTP=$code FAKE_FAILS=1 run "$TARGET" -r 3 "$url" out/claims.csv
+    assert_status 0 "HTTP $code is temporary, so retry it"
+    assert_eq "2" "$(cat fakebin/count)"
+  done
 }
 
 test_default_is_three_attempts() {
@@ -147,6 +184,9 @@ test_usage_errors_exit_2() {
   assert_status 2
   run "$TARGET" "$url" no-such-dir/a
   assert_status 2
+  run "$TARGET" "$url" out
+  assert_status 2 "DEST is a folder"
+  assert_eq "0" "$(leftovers)"
 }
 
 test_term_during_backoff_cleans_up_fast() {

@@ -46,6 +46,7 @@ if ((total == 0)); then
 fi
 
 percent=$((passed * 100 / total)) # Bash arithmetic is whole numbers only: this rounds down
+# Multiply instead of dividing, so nothing is rounded and the comparison is exact.
 if ((passed * 100 >= 10#$threshold * total)); then
   verdict=PASS
   code=0

@@ -28,7 +28,7 @@ This training also teaches where Bash stops. Google's shell style guide says she
 - [ ] **2. Get this repo and check it runs** (short)
 
   ```bash
-  mkdir -p ~/code && cd ~/code
+  mkdir -p ~/projects && cd ~/projects
   git clone https://github.com/mrwalker511/bash.git && cd bash
   ./run-tests.sh --solutions | tail -n 1
   ```

@@ -136,11 +136,11 @@ Read [`bin/fetch.sh`](../bin/fetch.sh), about 140 lines. It downloads a URL to a
 Here's how you'd use it for a set of public data files. Put the URLs in `data/urls.txt`, one per line, then:
 
 ```bash
-cd ~/code/my-project
+cd ~/projects/my-project
 mkdir -p data/raw
 while IFS= read -r url || [[ -n "$url" ]]; do
   [[ -z "$url" || "$url" == "#"* ]] && continue
-  ~/code/bash/bin/fetch.sh -r 5 "$url" "data/raw/${url##*/}" || exit 1
+  ~/projects/bash/bin/fetch.sh -r 5 "$url" "data/raw/${url##*/}" || exit 1
 done < data/urls.txt
 sha256sum data/raw/* > data/SHA256SUMS    # on a Mac: shasum -a 256 data/raw/*
 ```
@@ -185,7 +185,7 @@ The last line records what you downloaded. Many sources don't publish checksums,
 Open [`exercises/07_fetch/fetch.sh`](../exercises/07_fetch/fetch.sh). Write `fetch.sh` yourself from its seven requirements, starting from the template, before reading this repo's version. The tests use `file://` URLs, which `curl` reads like any other, and a fake `curl` on `PATH` that fails a set number of times, which is how you test retry logic without a network. One test kills your script during a backoff wait and checks it cleans up at once.
 
 ```bash
-cd ~/code/bash
+cd ~/projects/bash
 ./run-tests.sh 07_fetch
 shellcheck exercises/07_fetch/fetch.sh
 ```

@@ -25,7 +25,7 @@
 # that isn't numbers and dots is a usage problem. Say which line on standard error.
 #
 # Exit status: 0 no FAIL (warnings are fine), 1 at least one FAIL, 2 usage problem
-# (wrong arguments, unknown option, unreadable file, bad line).
+# (wrong arguments, unknown option, unreadable file, bad line, or a file with no checks).
 #
 # Test: ./run-tests.sh 09_preflight
 

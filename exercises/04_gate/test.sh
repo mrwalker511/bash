@@ -24,8 +24,9 @@ test_exactly_at_threshold_passes() {
   assert_status 0 "4/5 is exactly 80%, so it passes"
 }
 
-test_compares_exactly_not_the_rounded_percent() {
-  # 2/3 is 66.67%, shown as 66%. It must still pass a 66 threshold, and fail 67.
+test_never_rounds_up_to_the_threshold() {
+  # 2/3 is 66.67%, shown as 66%. It passes a 66 threshold and must fail 67, which a gate
+  # that rounds to the nearest whole percent would let through.
   results "a pass" "b pass" "c fail"
   run "$TARGET" 66 results.txt
   assert_status 0

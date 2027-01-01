@@ -18,18 +18,25 @@ What each part does, in the Bash manual's words ([The Set Builtin](https://www.g
 
 - `-e` (errexit): "Exit immediately if a pipeline ... returns a non-zero status."
 - `-u` (nounset): treat unset variables as an error; "a non-interactive shell will exit." This catches typos like `$DATA_DRI`, which would otherwise expand to nothing, so a line like `rm -rf "$DATA_DRI/"*` would act on `/`.
-- `-o pipefail`: "the return value of a pipeline is the value of the last (rightmost) command to exit with a non-zero status, or zero if all commands in the pipeline exit successfully." Without it, `curl ... | tar x` reports success when the download failed.
+- `-o pipefail`: "the return value of a pipeline is the value of the last (rightmost) command to exit with a non-zero status, or zero if all commands in the pipeline exit successfully." Without it, `curl ... | sort > names.txt` reports success when the download failed.
 
 **`-e` has deliberate exceptions, and they surprise people.** The shell doesn't exit when the failing command is part of the test in an `if`, `while` or `until`, any command in an `&&` or `||` list except the last one, any command in a pipeline but the last (unless `pipefail` is on), or a command inverted with `!`. Two more cases catch almost everyone:
 
 ```bash
 set -e
-local out="$(curl -fsS "$url")"   # never exits: the status is local's, not curl's (B5)
+get() {
+  local out="$(curl -fsS "$url")"   # a failure never exits: the status is local's, not curl's (B5)
+}
 count=0
-((count++))                       # exits! (( )) returns 1 when the result is 0, and count++ gives 0
+((count++))                         # exits! (( )) returns 1 when the result is 0, and count++ gives 0
 ```
 
 Google's guide gives that second one as an example: "`set -e; i=0; (( i++ ))` will cause the shell to exit" ([Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html)). Write `count=$((count + 1))` instead. And a function called as an `if` condition runs with `-e` switched off for its whole body.
+
+Two more to know:
+
+- **`$( ... )` doesn't inherit `-e`.** In `x="$(step1; step2)"`, a failing `step1` is ignored and `step2` still runs. `shopt -s inherit_errexit` (Bash 4.4+) makes it stop.
+- **`pipefail` can fail a pipeline that worked.** In `big_command | head -n 1`, `head` exits after one line, and `big_command` is then killed by a signal, SIGPIPE, for writing to a closed pipe. The pipeline's status is 141 (128 + 13), and `-e` stops the script. It depends on timing and the amount of output, so it may fail only now and then. Where stopping early is fine, say so: `first="$(big_command | head -n 1 || true)"`.
 
 Because of these rules, experienced people disagree about `set -e`. The BashFAQ's main author recommends "don't use `set -e`. Add your own error checking instead," and the page records other views too ([BashFAQ 105](https://mywiki.wooledge.org/BashFAQ/105)). This course's position: use `set -euo pipefail` as a safety net, and still check the commands that matter explicitly, with `if` or `|| die`, so the script says what failed. The net catches what you forgot; the explicit checks carry the real error handling.
 
@@ -52,12 +59,14 @@ Timestamps in UTC, the script's name, and what's wrong with which file. When a c
 
 ```bash
 tmpdir=""
-cleanup() { [[ -n "$tmpdir" ]] && rm -rf -- "$tmpdir"; }
+cleanup() { if [[ -n "$tmpdir" ]]; then rm -rf -- "$tmpdir"; fi; }
 trap cleanup EXIT          # on every exit: normal end, exit, or set -e stopping the script
 trap 'exit 130' INT        # Ctrl-C: exit with 128 + 2; exiting runs the EXIT trap
 trap 'exit 143' TERM       # kill, or a container stopping: 128 + 15
 tmpdir="$(mktemp -d)"
 ```
+
+Why `if` in `cleanup`, and not `[[ -n "$tmpdir" ]] && rm ...`? With `&&`, `cleanup` returns 1 whenever there's nothing to delete, and under `set -e` that 1 becomes the exit status of a script that succeeded.
 
 One subtlety matters for long waits. The Bash manual says that if Bash "is waiting for a command to complete and receives a signal for which a trap has been set, it will not execute the trap until the command completes", but the `wait` builtin "will return immediately" ([Bash manual: Signals](https://www.gnu.org/software/bash/manual/html_node/Signals.html)). So `sleep 60` in a retry loop delays a `kill` by up to a minute, while `sleep 60 & wait $!` lets the trap run at once. That's why a container platform's stop signal sometimes seems to be ignored.
 
@@ -69,6 +78,7 @@ One subtlety matters for long waits. The Bash manual says that if Bash "is waiti
 ```bash
 tmp="$(mktemp "$(dirname "$out")/.report.XXXXXX")"
 generate_report > "$tmp"       # if this fails, set -e stops the script and the trap deletes $tmp
+chmod 644 "$tmp"               # mktemp makes files only you can read; open it up if others need it
 mv -f -- "$tmp" "$out"         # readers of $out never see a half-written report
 ```
 
@@ -78,7 +88,7 @@ An **idempotent** script gives the same result whether you run it once or five t
 
 - `mkdir -p` instead of `mkdir`; `ln -sfn` to replace a symlink; `cp` to a temporary name and `mv`.
 - Check before you act: skip a download when the file already matches its checksum; skip creating a user who exists.
-- Refuse to overwrite what you didn't create, as `new-engagement.sh` does, and say so.
+- Refuse to overwrite what you didn't create, and say so.
 
 ### Retries, backoff and timeouts
 
@@ -96,7 +106,7 @@ for ((n = 1; n <= attempts; n++)); do
 done
 ```
 
-`curl` has its own `--retry` option too, which is fine for curl alone; a loop like this works for any command. Always set timeouts on network calls (`--connect-timeout`, `--max-time`), or one hung connection hangs the whole deploy. **Linux and macOS:** the `timeout` command, which stops any command after a time limit, is part of GNU coreutils and isn't on macOS unless you install coreutils (where it's called `gtimeout`).
+`curl` has its own `--retry` option too, which is fine for curl alone; a loop like this works for any command. This short version retries every failure; `bin/fetch.sh` also reads the HTTP status, so it can stop at once on a 404. Always set timeouts on network calls (`--connect-timeout`, `--max-time`), or one hung connection hangs the whole deploy. When files may be large, `--speed-limit 1 --speed-time 60` is a better fit than `--max-time`: it gives up only when the transfer has stalled for a minute. **Linux and macOS:** the `timeout` command, which stops any command after a time limit, is part of GNU coreutils and isn't on macOS unless you add it with `brew install coreutils`.
 
 ### ShellCheck: let a linter find the bugs
 
@@ -121,7 +131,7 @@ Run it in CI next to your tests. B9 sets that up.
 
 ### Worked example: a download step that survives
 
-Read [`bin/fetch.sh`](../bin/fetch.sh), about 120 lines. It downloads a URL to a file with every habit above: `-f` so an HTTP error page isn't saved as data, a temporary file in the target folder and an atomic `mv`, retries with backoff and an interruptible wait, an optional SHA-256 check, a skip when the file already matches, and traps that remove the temporary file on any exit. Its header says what it promises, and its exit statuses mean one thing each.
+Read [`bin/fetch.sh`](../bin/fetch.sh), about 140 lines. It downloads a URL to a file with every habit above: `-f` so an HTTP error page isn't saved as data, a temporary file in the target folder and an atomic `mv`, retries with backoff and an interruptible wait, no retry on answers that won't change such as a 404, a limit on stalled transfers, an optional SHA-256 check, a skip when the file already matches, and traps that remove the temporary file on any exit. Its header says what it promises, and its exit statuses mean one thing each.
 
 Here's how you'd use it for a set of public data files. Put the URLs in `data/urls.txt`, one per line, then:
 
@@ -145,9 +155,34 @@ The last line records what you downloaded. Many sources don't publish checksums,
 4. Write a 10-line script that makes a temporary folder, traps its removal on `EXIT`, sleeps 30 seconds in the background with `wait`, and prints the folder's name. Kill it from another terminal with `kill PID` and check the folder is gone.
 5. Run `shellcheck` on your B4 or B5 exercise answer and fix everything it reports.
 
+<details><summary>Answers</summary>
+
+1. The first prints nothing and exits 1: `((i++))` gives 0, which counts as failure. The second prints `reached`.
+2. `UNDEFINED_THING: unbound variable`, and a non-zero exit status.
+3. 0, then 1. Without `pipefail` only `true`, the last command, counts.
+4. One way:
+
+    ```bash
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmpdir=""
+    cleanup() { if [[ -n "$tmpdir" ]]; then rm -rf -- "$tmpdir"; fi; }
+    trap cleanup EXIT
+    trap 'exit 143' TERM
+    tmpdir="$(mktemp -d)"
+    echo "PID $$, folder $tmpdir"
+    sleep 30 &
+    wait $!
+    ```
+
+    `kill PID` ends it at once and the folder is gone. With a plain `sleep 30`, both would wait for the sleep to finish.
+5. Each warning's code has a page at `https://www.shellcheck.net/wiki/SCnnnn`.
+
+</details>
+
 ## Exercise
 
-Open [`exercises/07_fetch/fetch.sh`](../exercises/07_fetch/fetch.sh). Write `fetch.sh` yourself from its seven requirements, starting from the template, before reading the kit's version. The tests use `file://` URLs, which `curl` reads like any other, and a fake `curl` on `PATH` that fails a set number of times, which is how you test retry logic without a network. One test kills your script during a backoff wait and checks it cleans up at once.
+Open [`exercises/07_fetch/fetch.sh`](../exercises/07_fetch/fetch.sh). Write `fetch.sh` yourself from its seven requirements, starting from the template, before reading this repo's version. The tests use `file://` URLs, which `curl` reads like any other, and a fake `curl` on `PATH` that fails a set number of times, which is how you test retry logic without a network. One test kills your script during a backoff wait and checks it cleans up at once.
 
 ```bash
 cd ~/code/bash
@@ -155,7 +190,7 @@ cd ~/code/bash
 shellcheck exercises/07_fetch/fetch.sh
 ```
 
-**Done when:** it prints `12 passed, 0 failed` and ShellCheck prints nothing. Then compare with [`bin/fetch.sh`](../bin/fetch.sh) and note one difference.
+**Done when:** it prints `14 passed, 0 failed` and ShellCheck prints nothing. Then compare with [`bin/fetch.sh`](../bin/fetch.sh) and note one difference.
 
 ## Self-check
 
@@ -191,11 +226,11 @@ shellcheck exercises/07_fetch/fetch.sh
 
     </details>
 
-5. Review of B6: why does `grep -E '\d+'` find nothing on a Mac, and what do you write instead?
+5. Review of B6: why does `grep -E '\d+'` find nothing on a Linux server when it worked on your Mac, and what do you write instead?
 
     <details><summary>Answer</summary>
 
-    `\d` is Perl syntax, not POSIX, and macOS's BSD `grep` doesn't support it. Write `grep -E '[0-9]+'`.
+    `\d` is Perl syntax, not POSIX. macOS's `grep -E` accepts it as an extra; GNU `grep -E` doesn't treat it as a digit. Write `grep -E '[0-9]+'`.
 
     </details>
 

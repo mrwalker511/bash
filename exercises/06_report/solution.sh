@@ -28,9 +28,10 @@ errors() {
   # -r prints strings without quotes. // gives a fallback when the left side is null.
   jq -r 'select(.status == "error") | .error.code // "unknown"' "$1" \
     | sort | uniq -c \
-    | awk '{print $1, $2}' \
-    | sort -k1,1nr -k2,2
-  # Two sort keys: count as a number, descending; then code, alphabetical.
+    | sed 's/^ *//' \
+    | LC_ALL=C sort -k1,1nr -k2
+  # sed removes uniq's padding. Two sort keys: count as a number, descending; then
+  # everything from field 2 on, alphabetical, so a code with a space in it works too.
 }
 
 redact() {

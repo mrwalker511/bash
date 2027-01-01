@@ -15,7 +15,7 @@ This training also teaches where Bash stops. Google's shell style guide says she
 - [ ] **1. Install the tools** (short)  
   You need Git, Bash 5 or newer, [ShellCheck](https://www.shellcheck.net/) (a linter that catches most shell bugs before you run them) and [jq](https://jqlang.org/) (for JSON). Docker is needed only for one step of the capstone.
 
-  - **Mac:** `brew install git bash shellcheck jq`, then open a new terminal. macOS keeps Bash 3.2 at `/bin/bash`, the last version released under the GPL v2 license, while newer versions use GPL v3 ([Julio Merino, 2019](https://jmmv.dev/2019/11/macos-bash-baggage.html)). Since macOS Catalina your interactive shell is zsh ([Apple: change the default shell](https://support.apple.com/guide/terminal/trml113/mac)). That's fine: you can keep typing in zsh. The scripts here start with `#!/usr/bin/env bash`, which runs the first `bash` on your `PATH`, and Homebrew's goes first.
+  - **Mac:** `brew install git bash shellcheck jq`, then open a new terminal. macOS keeps Bash 3.2 at `/bin/bash`, the last version released under the GPL v2 license, while newer versions use GPL v3 ([Julio Merino, 2019](https://jmmv.dev/2019/11/macos-bash-baggage.html)). Since macOS Catalina your interactive shell is zsh ([Apple: change the default shell](https://support.apple.com/guide/terminal/trml113/mac)). To follow the lessons, type `bash` in the terminal first; [B1](lessons/b1-terminal-files-help.md#the-terminal-and-the-shell) says why. The scripts here start with `#!/usr/bin/env bash`, which runs the first `bash` on your `PATH`, and Homebrew's goes first.
   - **Linux:** your distribution's Bash is almost certainly 5 already (Ubuntu 24.04 ships 5.2). On Debian or Ubuntu: `sudo apt-get install git shellcheck jq`.
   - **Windows:** use WSL with Ubuntu, then follow the Linux line.
 
@@ -33,7 +33,7 @@ This training also teaches where Bash stops. Google's shell style guide says she
   ./run-tests.sh --solutions | tail -n 1
   ```
 
-  **Done when:** it prints `87 passed, 0 failed`. That's the reference answers passing their tests; your own answers start from stubs that fail until you write them.
+  **Done when:** it prints `90 passed, 0 failed`. That's the reference answers passing their tests; your own answers start from stubs that fail until you write them.
 
 - [ ] **3. Open [B1](lessons/b1-terminal-files-help.md) and start.**
 
@@ -47,9 +47,9 @@ This training also teaches where Bash stops. Google's shell style guide says she
 | [B4. Tests, branches, loops and exit status](lessons/b4-tests-loops-exit-status.md) | Exit status as the contract with CI, `if`, `[[ ]]`, `case`, `while read`, arithmetic | `04_gate` (12) |
 | [B5. Functions, arguments and scripts others can use](lessons/b5-functions-arguments.md) | Script layout, functions and `local`, arrays, `getopts`, help text, standard error | `05_envcheck` (9) |
 | [B6. Data on the command line: grep, sed, awk and jq](lessons/b6-data-tools.md) | Regular expressions, `sed`, `awk` on CSV, `jq` on JSON lines, locale traps | `06_report` (10) |
-| [B7. Production scripts: fail safely, clean up, retry](lessons/b7-production-scripts.md) | Strict mode and its limits, `trap`, temporary files, atomic writes, retries, idempotence, ShellCheck | `07_fetch` (12) |
+| [B7. Production scripts: fail safely, clean up, retry](lessons/b7-production-scripts.md) | Strict mode and its limits, `trap`, temporary files, atomic writes, retries, idempotence, ShellCheck | `07_fetch` (14) |
 | [B8. Processes, parallel jobs and portability](lessons/b8-processes-portability.md) | Background jobs, `wait`, signals, `xargs -P`, Linux versus macOS, when to switch to Python | `08_batch` (7) |
-| [B9. Capstone: a preflight check for customer environments](lessons/b9-capstone-preflight.md) | Putting it together: a tested, linted script in a repo of your own, checked in CI | `09_preflight` (13) |
+| [B9. Capstone: a preflight check for customer environments](lessons/b9-capstone-preflight.md) | Putting it together: a tested, linted script in a repo of your own, checked in CI | `09_preflight` (14) |
 
 **Already know some Bash?** Start each module with its self-check and its exercise. If you get 5 of 5 and the tests pass without help, skip the lesson and move on. Answering before you read is [retrieval practice](docs/how-this-training-teaches.md#1-retrieval-practice-answer-before-you-look), so the attempt isn't wasted even when you get something wrong.
 
@@ -58,7 +58,7 @@ This training also teaches where Bash stops. Google's shell style guide says she
 Every module page has the same parts, in the same order:
 
 1. **Lesson:** short sections, each with a worked example you can paste into a terminal. Type them, don't just read them.
-2. **Try it:** a few small tasks to do in a terminal before the exercise.
+2. **Try it:** a few small tasks to do in a terminal before the exercise, answers folded away.
 3. **Exercise:** a script to write in [`exercises/`](exercises/). Each one starts as a stub with the requirements in its header comment, and its tests fail until your script is right. Run one exercise's tests with `./run-tests.sh 04_gate`. When they pass, open its `solution.sh` and write down one difference from yours.
 4. **Self-check:** five questions, answers folded away. From B2 on, the last question reviews an earlier module, which is [spaced review](docs/how-this-training-teaches.md#2-spaced-review).
 5. **Sources:** where the facts on the page come from.
@@ -67,7 +67,7 @@ The pattern follows the research on what helps people learn: [worked examples, t
 
 ## Linux and macOS
 
-Customer machines are mostly Linux; your laptop may be a Mac. Where a command behaves differently, the lesson has a **Linux and macOS** note. The exercises use only what works on both, and CI runs the tests on both. The short list of differences that bite most often is in [B8](lessons/b8-processes-portability.md#linux-and-macos-the-differences-that-bite).
+Customer machines are mostly Linux; your laptop may be a Mac. Where a command behaves differently, the lesson has a **Linux and macOS** note. The exercises use only what works on both, and CI runs the tests on both, along with [`test/claims.sh`](test/claims.sh), which tries the lessons' own statements on each system. The short list of differences that bite most often is in [B8](lessons/b8-processes-portability.md#linux-and-macos-the-differences-that-bite).
 
 ## What's in this repo
 
@@ -80,13 +80,20 @@ Customer machines are mostly Linux; your laptop may be a Mac. Where a command be
 | [`templates/script.sh`](templates/script.sh) | The starting point for a production script: strict mode, logging, `-h`, `-n` dry run, cleanup trap, `main "$@"` |
 | [`run-tests.sh`](run-tests.sh) | Runs the tests: `./run-tests.sh [--solutions] [exercise...] [-k word]` |
 | [`test/lib.sh`](test/lib.sh) | The test helpers: `run`, which captures stdout, stderr and the exit status, and a few `assert_` functions |
+| [`test/claims.sh`](test/claims.sh) | Runs what the lessons say: one check per factual claim, on Linux and macOS |
+| [`test/check-docs.sh`](test/check-docs.sh) | Checks the lessons' links, test counts and code examples |
 | [`docs/`](docs/) | [How this training teaches](docs/how-this-training-teaches.md) and a [glossary](docs/glossary.md) |
 
 ```bash
 ./run-tests.sh 01_explore       # your answer to exercise 01
 ./run-tests.sh 04_gate -k usage # only the tests whose names contain "usage"
 ./run-tests.sh --solutions      # every reference answer
-make check                      # what CI runs: ShellCheck, every reference answer, the template
+make check                      # what CI runs on Linux: everything below
+make lint                       #   ShellCheck on every script
+make exercises                  #   every reference answer
+make template                   #   the production template
+make claims                     #   the lessons' facts about Bash and the tools, tried for real
+make docs                       #   links, headings, test counts and the syntax of every example
 ```
 
 ### How the tests work
@@ -97,7 +104,7 @@ A test file defines functions named `test_...`. The runner runs each one in its 
 
 - **Bash 5 or newer.** The runner stops with a message on older versions.
 - **Linux and macOS.** Everything uses only what works with both the GNU and the BSD versions of the standard tools.
-- **ShellCheck.** Every script passes ShellCheck 0.9 (Ubuntu 24.04's package) and 0.12.
+- **ShellCheck.** Every script passes ShellCheck 0.9, the version in Ubuntu 24.04's package.
 
 ### If something fails
 

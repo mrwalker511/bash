@@ -10,7 +10,10 @@
 #     temporary name in DEST's folder, then renamed, and a rename within one filesystem
 #     is atomic: readers see the old file or the new one, never half of one.
 #   - Failed attempts are retried with exponential backoff: FETCH_BACKOFF seconds (default
-#     1, fractions allowed), then twice that, and so on.
+#     1, fractions allowed), then twice that, and so on. An HTTP 4xx answer such as 404
+#     isn't retried, because asking again won't change it; 408 and 429 are, because they
+#     mean "try again later".
+#   - A dead or stalled connection counts as a failed attempt; it can't hang the script.
 #   - With -s, if DEST already matches the checksum, nothing is downloaded. Running it
 #     twice is safe (idempotent).
 #   - The temporary file is removed on every exit, including Ctrl-C and kill.
@@ -71,6 +74,8 @@ main() {
     [[ "$want" =~ ^[0-9a-f]{64}$ ]] || die "-s must be 64 hex characters" 2
   fi
   command -v curl >/dev/null 2>&1 || die "curl is not installed" 2
+  # mv would put the file inside a folder, under its temporary name.
+  [[ ! -d "$dest" && "$dest" != */ ]] || die "DEST must be a file name, not a folder: $dest" 2
 
   local dir
   dir="$(dirname -- "$dest")"
@@ -84,17 +89,25 @@ main() {
   # Same folder as DEST, so the final mv is a rename, not a copy across filesystems.
   tmp="$(mktemp "$dir/.${dest##*/}.XXXXXX")"
 
-  local n delay="${FETCH_BACKOFF:-1}" code
+  local n delay="${FETCH_BACKOFF:-1}" code http
   [[ "$delay" =~ ^[0-9]+([.][0-9]+)?$ ]] || die "FETCH_BACKOFF must be a number of seconds" 2
   for ((n = 1; n <= attempts; n++)); do
     # Inside an if, a failing curl doesn't trigger set -e; we handle it ourselves.
     # -f: fail on HTTP errors instead of saving the error page. -sS: quiet, but still
-    # show errors. -L: follow redirects.
-    if curl -fsSL --connect-timeout 10 -o "$tmp" -- "$url"; then
+    # show errors. -L: follow redirects. --speed-limit and --speed-time: give up when less
+    # than 1 byte per second arrives for 60 seconds. That catches a stalled connection
+    # without capping how long a big file may take, as --max-time would.
+    # -w prints the HTTP status, which we capture (000 when there was no HTTP answer).
+    if http="$(curl -fsSL --connect-timeout 10 --speed-limit 1 --speed-time 60 \
+      -w '%{http_code}' -o "$tmp" -- "$url")"; then
       break
     else
       code=$?
     fi
+    case "$http" in
+      408 | 429) ;; # timeout, too many requests: worth another try
+      4??) die "$url answered HTTP $http; not retrying" ;;
+    esac
     if ((n == attempts)); then
       die "giving up on $url after $attempts attempts (curl exit $code)"
     fi

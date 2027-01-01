@@ -7,7 +7,7 @@
 #   ./run-tests.sh --solutions      # every exercise, against the reference answers
 #   ./run-tests.sh                  # every exercise, against your answers
 #
-# Exit status: 0 if every test passed, 1 if any failed, 2 on a usage error.
+# Exit status: 0 if every test passed, 1 if any failed, 2 on a usage error or if no test ran.
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -93,4 +93,8 @@ done
 
 echo
 echo "$passed passed, $failed failed"
+if ((passed + failed == 0)); then
+  echo "no tests ran${filter:+: no test name contains \"$filter\"}" >&2
+  exit 2
+fi
 ((failed == 0))

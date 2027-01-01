@@ -14,7 +14,11 @@
 # Prints one line per check (PASS, WARN or FAIL), then a summary. Never prints the value
 # of an environment variable. A tool whose version can't be read gets a WARN, and so does
 # a url check on a machine without curl.
-# Exit status: 0 no failures, 1 at least one FAIL, 2 usage or checks-file problem.
+# Exit status: 0 no failures, 1 at least one FAIL, 2 usage or checks-file problem
+# (including a file with no checks in it: checking nothing must not look like success).
+#
+# Why this is still Bash at this length: it runs before anything else is installed, so it
+# can't assume Python or any other language is there.
 set -euo pipefail
 
 readonly PROG="${0##*/}"
@@ -65,7 +69,7 @@ check_tool() { # NAME [MIN]
   fi
   # The first x.y or x.y.z on the first line of --version output: "git version 2.43.0",
   # "Docker version 27.3.1, build ce12230", "v26.1.0" all work.
-  line="$("$name" --version 2>&1 | head -n 1 || true)"
+  line="$("$name" --version </dev/null 2>&1 | head -n 1 || true)"
   version="$(grep -Eo '[0-9]+(\.[0-9]+)+' <<<"$line" | head -n 1 || true)"
   if [[ -z "$version" ]]; then
     report WARN "tool $name: can't read a version from '$line'"
@@ -85,7 +89,7 @@ check_env() { # NAME
 }
 
 check_disk() { # PATH MIN_MB
-  local path="$1" min_mb="$2" free_kb
+  local path="$1" min_mb=$((10#$2)) free_kb # 10#: a leading zero doesn't mean octal
   # -P: the POSIX output format, one line per filesystem; -k: sizes in 1024-byte blocks.
   # Both work the same on Linux and macOS. Field 4 of line 2 is the space available.
   if ! free_kb="$(df -Pk -- "$path" 2>/dev/null | awk 'NR == 2 { print $4 }')" || [[ -z "$free_kb" ]]; then
@@ -131,7 +135,7 @@ main() {
   shift $((OPTIND - 1))
   (($# == 1)) || usage
   local file="$1"
-  [[ -r "$file" ]] || { echo "$PROG: can't read $file" >&2; exit 2; }
+  [[ -r "$file" && ! -d "$file" ]] || { echo "$PROG: can't read $file" >&2; exit 2; }
 
   # Read every check first and stop on a bad line before running anything.
   local -a checks=()
@@ -164,6 +168,11 @@ main() {
     fi
     checks+=("$line")
   done <"$file"
+
+  if ((${#checks[@]} == 0)); then
+    echo "$PROG: no checks in $file" >&2
+    exit 2
+  fi
 
   for line in "${checks[@]}"; do
     read -r -a f <<<"$line"

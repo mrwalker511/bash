@@ -11,8 +11,8 @@
 # Print one line to standard output:
 #   pass rate: 15/16 (93%) threshold 80%: PASS
 # The percentage is rounded down to a whole number. The verdict is PASS when
-# passed/total is at least THRESHOLD/100, worked out exactly (don't use the rounded
-# percentage), and FAIL otherwise.
+# passed/total is at least THRESHOLD/100, worked out exactly, and FAIL otherwise. So never
+# round up: 2/3 is 66.67%, which must fail a threshold of 67.
 #
 # Exit status, which is what CI reads:
 #   0  PASS

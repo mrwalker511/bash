@@ -80,6 +80,9 @@ test_env_never_prints_values() {
 
 test_disk_and_writable() {
   setup
+  checks "disk . 08"
+  run "$TARGET" checks.txt
+  assert_status 0 "08 means 8, not a bad octal number"
   checks "disk . 999999999" "writable no-such-dir" "disk no-such-dir/x 1"
   run "$TARGET" checks.txt
   assert_status 1
@@ -138,6 +141,16 @@ test_bad_lines_stop_before_any_check() {
     assert_eq "" "$out" "nothing runs when the file has a bad line"
     assert_contains "$err" "line 2"
   done
+}
+
+test_no_checks_is_a_usage_problem() {
+  setup
+  checks "# nothing yet" ""
+  run "$TARGET" checks.txt
+  assert_status 2 "checking nothing must not look like success"
+  assert_eq "" "$out"
+  run "$TARGET" data
+  assert_status 2 "a folder isn't a checks file"
 }
 
 test_usage_errors() {

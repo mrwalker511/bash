@@ -2,6 +2,8 @@
 
 *[Home](../README.md) · Module 3 of 9 · Previous: [B2](b2-pipes-redirection.md) · Next: [B4. Tests, branches, loops and exit status](b4-tests-loops-exit-status.md)*
 
+*On a Mac, type `bash` first: zsh doesn't split unquoted variables, so this module's examples behave differently there ([B1](b1-terminal-files-help.md#the-terminal-and-the-shell)).*
+
 **Goal:** write your first scripts, store values in variables, and quote them so that a space, a star or a leading dash in a file name can't break anything. Most shell bugs in the wild are quoting bugs, so this module is the one that pays back most.
 
 ## Lesson
@@ -72,7 +74,7 @@ The three kinds of quotes:
 | Written | What happens inside | Use it for |
 |---|---|---|
 | `'single'` | Nothing: every character is literal | Patterns and text with `$` or `\` in them: `grep '$HOME'`, `awk '{print $1}'` |
-| `"double"` | `$var`, `$(cmd)` and `$((math))` expand; no splitting, no globbing | Almost every expansion |
+| `"double"` | `$var`, `$(cmd)` and `$((math))` expand, and `\` still escapes `$`, `"`, `\` and the backtick; no splitting, no globbing | Almost every expansion |
 | no quotes | Splitting and globbing on the expanded result | Wildcards you want expanded (`*.log`), and almost nothing else |
 
 ### All the arguments: `"$@"`
@@ -130,14 +132,14 @@ Say you have a script that sets up a folder for each customer engagement, and yo
 
 ```bash
 name="St. Mary's (North)"
-lower="${name,,}"                                        # st. mary's (north)
-dashed="$(printf '%s' "$lower" | tr -cs 'a-z0-9' '-')"   # st-mary-s-north-
-slug="${dashed%-}"                                       # st-mary-s-north
-slug="${slug#-}"                                         # in case the name started with punctuation
+lower="${name,,}"                                                 # st. mary's (north)
+dashed="$(printf '%s' "$lower" | LC_ALL=C tr -cs 'a-z0-9' '-')"   # st-mary-s-north-
+slug="${dashed%-}"                                                # st-mary-s-north
+slug="${slug#-}"                                                  # in case the name started with punctuation
 printf '%s\n' "$slug"
 ```
 
-`tr -cs 'a-z0-9' '-'` means: take the complement (`-c`) of letters and digits, turn each of those characters into `-`, and squeeze (`-s`) runs of them into one. The trailing `-` came from the closing parenthesis; `${dashed%-}` trims it. Every expansion is quoted, so the apostrophe and the spaces never reach the shell's parser.
+`tr -cs 'a-z0-9' '-'` means: take the complement (`-c`) of letters and digits, turn each of those characters into `-`, and squeeze (`-s`) runs of them into one. `LC_ALL=C` makes `a-z` mean exactly the 26 plain letters, whatever the machine's locale. The trailing `-` came from the closing parenthesis; `${dashed%-}` trims it. Every expansion is quoted, so the spaces never split the name and no character in it is taken as a wildcard.
 
 **Linux and macOS:** `${name,,}` and `${name^^}` need Bash 4 or newer. macOS's `/bin/bash` 3.2 stops with "bad substitution", which is one reason this training needs Bash 5 and starts scripts with `#!/usr/bin/env bash`.
 
@@ -148,6 +150,16 @@ printf '%s\n' "$slug"
 3. In an empty folder, run `touch a.txt b.txt`, then `x="*.txt"`, then compare `echo $x` with `echo "$x"`.
 4. Print `${DEPLOY_ENV:-staging}` with the variable unset, then with `DEPLOY_ENV=prod`.
 5. Run `printf '%s|' one "two three" four; echo`. How many fields were there, and why?
+
+<details><summary>Answers</summary>
+
+1. The first prints `Hello, Dana Whitfield.` and the second `Hello, Dana.` Without quotes the shell passes two arguments, and the script uses only `$1`.
+2. Set `b="${f##*/}"`, which is `worker.2026-12-14.log`. Then `"${b%%.*}"` is `worker`, `"${f%/*}"` is `/var/log/app`, and the date takes two steps: `d="${b#*.}"`, then `"${d%.*}"`.
+3. `echo $x` prints `a.txt b.txt`, because the unquoted value is expanded as a wildcard. `echo "$x"` prints `*.txt`.
+4. `staging`, then `prod`.
+5. Three: `one|two three|four|`. The quotes make `two three` one argument, and `printf` reuses its format for each one.
+
+</details>
 
 ## Exercise
 

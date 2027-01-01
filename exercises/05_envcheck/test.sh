@@ -87,4 +87,7 @@ test_invalid_name_exits_2_before_checking() {
   assert_contains "$err" "2FAST"
   run "$TARGET" 'API_KEY;rm'
   assert_status 2
+  printf 'API KEY\n' >required.txt
+  run "$TARGET" -f required.txt
+  assert_status 2 "a name with a space in it is not valid"
 }

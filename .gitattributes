@@ -1,0 +1,5 @@
+# Scripts must keep Unix line endings, even when cloned on Windows.
+*.sh text eol=lf
+Makefile text eol=lf
+# This file has Windows line endings on purpose (exercise 06).
+exercises/06_report/data/claims.csv -text

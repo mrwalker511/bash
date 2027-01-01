@@ -23,8 +23,10 @@ die_usage() {
 read_names_file() {
   local file="$1" line
   [[ -r "$file" ]] || die_usage "can't read $file"
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    line="${line//[[:space:]]/}"
+  # No IFS= here, on purpose: read then trims spaces around the name for us. A space inside
+  # it stays, so "API KEY" is rejected below instead of turning into APIKEY.
+  while read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}" # drop a Windows line ending
     [[ -z "$line" || "$line" == "#"* ]] && continue
     names+=("$line")
   done <"$file"

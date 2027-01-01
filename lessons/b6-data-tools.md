@@ -28,7 +28,7 @@ grep -Ec ' (ERROR|FATAL) ' app.log                        # count lines with eit
 grep -Ev '^(#|$)' settings.conf                           # drop comments and blank lines
 ```
 
-**Linux and macOS:** `\d`, `\w`, `\s` and `\b` come from Perl, not POSIX. GNU `grep` and `sed` accept some of them; macOS's BSD versions don't, and neither does `awk`. `grep -P` (Perl syntax) is GNU only. Write `[0-9]` and `[[:space:]]` and your patterns work everywhere.
+**Linux and macOS:** `\d`, `\w`, `\s` and `\b` aren't POSIX, and each tool picks its own subset. The one that catches most people is `\d`: macOS's `grep -E` takes it as a digit, and GNU `grep -E` on Linux doesn't, so a pattern tested on a Mac silently finds nothing on the server. GNU `grep` and `sed` do accept `\w`, `\s` and `\b`. `grep -P` (Perl syntax) is GNU only. Write `[0-9]` and `[[:space:]]` and your patterns work everywhere.
 
 ### `sed`: edit a stream
 
@@ -70,7 +70,7 @@ APIs, service logs and traces are JSON, often one object per line (JSON Lines). 
 jq '.' response.json                          # pretty-print
 jq -r '.status' response.json                 # one field; -r prints strings without quotes
 jq -c 'select(.status == "error")' t.jsonl    # keep matching objects; -c: one per line
-jq -r '.error.code // "unknown"' t.jsonl      # // gives a fallback for a missing (null) value
+jq -r '.error.code // "unknown"' t.jsonl      # // gives a fallback when the value is missing, null or false
 jq -r '[.request_id, .latency_ms] | @tsv' t.jsonl   # fields as tab-separated columns
 jq -s 'length' t.jsonl                        # -s reads every line into one array first
 jq -s 'map(.latency_ms) | add / length' t.jsonl   # mean latency
@@ -99,11 +99,21 @@ The third line is error analysis in one command: it counts failures by kind, whi
 
 Use the files in `exercises/06_report/data/`:
 
-1. With `grep -E`, count the trace lines whose latency is 30000 ms or more. (Hint: five digits starting with 3.)
+1. With `grep -E`, count the trace lines whose latency is 30000 ms or more. (Hint: five digits starting with 3 to 9, or six or more digits.)
 2. With `awk`, print the claim IDs whose `paid` is less than `billed`. Watch out for the `\r` at the end of each line.
 3. With `sed`, print `claims.csv` with its header line removed and its `\r` characters stripped.
 4. With `jq`, print the `request_id` of every error with no `error` object.
 5. With `jq -s`, print the mean `latency_ms` of the requests whose status is `ok`.
+
+<details><summary>Answers</summary>
+
+1. `grep -cE '"latency_ms":([3-9][0-9]{4}|[0-9]{6,})' traces.jsonl` prints 2. Comparing numbers with a regex is clumsy; `jq` does it better: `jq -c 'select(.latency_ms >= 30000)' traces.jsonl`.
+2. `awk -F, 'NR > 1 { sub(/\r$/, ""); if ($5 + 0 < $4 + 0) print $1 }' claims.csv` prints every claim except `c-1003`. Adding 0 makes sure both sides are compared as numbers.
+3. `sed -e 1d -e $'s/\r$//' claims.csv`. In `$'...'`, Bash itself turns `\r` into the real character, so it doesn't matter whether this `sed` knows `\r`.
+4. `jq -r 'select(.status == "error" and .error == null) | .request_id' traces.jsonl` prints `r-06`.
+5. `jq -s 'map(select(.status == "ok").latency_ms) | add / length' traces.jsonl` prints 726.
+
+</details>
 
 ## Exercise
 
@@ -120,11 +130,11 @@ A caution on `redact`: pattern matching catches the obvious shapes, and that's a
 
 ## Self-check
 
-1. A pattern `\d{3}-\d{4}` works on your Linux laptop and finds nothing on a teammate's Mac. Why, and what's the portable version?
+1. `grep -E '\d{3}-\d{4}'` works on your Mac and finds nothing on the customer's Linux server. Why, and what's the portable version?
 
     <details><summary>Answer</summary>
 
-    `\d` is Perl syntax, not POSIX. GNU tools accept it in some modes; BSD tools on macOS don't. Use `[0-9]{3}-[0-9]{4}` with `grep -E` or `sed -E`.
+    `\d` is Perl syntax, not POSIX. macOS's `grep -E` accepts it as an extra; GNU `grep -E` doesn't treat it as a digit. Use `[0-9]{3}-[0-9]{4}`, which means the same everywhere.
 
     </details>
 

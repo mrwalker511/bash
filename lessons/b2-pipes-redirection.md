@@ -52,7 +52,7 @@ Only stdout goes through the pipe. Errors still go to the screen, which is usual
 
 ### The text tools
 
-These six, with `grep` from B1, handle most log and data questions:
+These few, with `grep` from B1, handle most log and data questions. The ones shown without a file name read stdin, so they go after a pipe; typed alone, they wait for you to type input (Ctrl-C gets you out):
 
 ```bash
 cut -d ',' -f 2,5 claims.csv      # fields 2 and 5, split on commas
@@ -97,7 +97,7 @@ Why `' ERROR '` with spaces? The log also has an INFO line that says `retrying E
 
 This is the exercise, nearly. What's left is tidying the output.
 
-**Linux and macOS:** `uniq -c` pads its counts with spaces, and GNU and BSD pad by different amounts, so strip them if another program or a test reads the output: `sed 's/^ *//'` removes spaces at the start of each line (`sed` comes properly in B6). And `sort`'s order depends on your locale: in `en_US.UTF-8`, case and punctuation are partly ignored, while `LC_ALL=C sort` sorts by raw bytes, the same on every machine. Use `LC_ALL=C` when the order has to match across machines.
+**Linux and macOS:** `uniq -c` pads its counts with spaces, and GNU and BSD pad by different amounts, so strip them if another program or a test reads the output: `sed 's/^ *//'` removes spaces at the start of each line (`sed` comes properly in B6). And `sort`'s order depends on your locale: in `en_US.UTF-8` on Linux, `a` sorts next to `A` and before `B`, while `LC_ALL=C sort` compares raw bytes, so every capital comes before every lowercase letter, the same on every machine. Use `LC_ALL=C` when the order has to match across machines.
 
 ### A pipeline's exit status
 
@@ -113,6 +113,16 @@ Use `exercises/02_triage/data/app.log`:
 4. Run `ls /nonexistent /tmp > out.txt`. Where did each part of the output go, and why?
 5. Count how many different levels (INFO, WARN, ERROR) appear, without knowing them in advance.
 
+<details><summary>Answers</summary>
+
+1. `grep -c ' WARN ' app.log` prints 6.
+2. `head -n 1 app.log | cut -d ' ' -f 1`, then the same with `tail -n 1`: `2026-12-14T09:03:15Z` and `2026-12-14T11:35:49Z`.
+3. `grep ' ERROR ' app.log | tee errors.txt | wc -l` prints 18.
+4. The listing of `/tmp` is in `out.txt`, because it's stdout. The error about `/nonexistent` is on your screen, because `>` redirects only stdout and errors go to stderr.
+5. `cut -d ' ' -f 2 app.log | sort -u | wc -l` prints 3.
+
+</details>
+
 ## Exercise
 
 Open [`exercises/02_triage/triage.sh`](../exercises/02_triage/triage.sh) and write the script as one pipeline. It reads a log on stdin and prints the 3 most common error messages.
@@ -123,7 +133,7 @@ cd ~/code/bash
 ./exercises/02_triage/triage.sh < exercises/02_triage/data/app.log   # try it by hand
 ```
 
-**Done when:** it prints `5 passed, 0 failed`. Then compare with `solution.sh` and note one difference in your field notes.
+**Done when:** it prints `5 passed, 0 failed`. Then compare with `solution.sh` and note one difference.
 
 ## Self-check
 

@@ -8,7 +8,9 @@
 
 ### The terminal and the shell
 
-The **terminal** is the window. The **shell** is the program running inside it that reads what you type and runs it. On a Mac the shell you type into is zsh; on most Linux servers it's Bash. Everything in this module works the same in both. From B3 on, you'll write scripts that always run in Bash, whatever shell you type into.
+The **terminal** is the window. The **shell** is the program running inside it that reads what you type and runs it. On most Linux servers it's Bash; on a Mac it's zsh.
+
+**On a Mac, type `bash` and press Enter before you start each module.** The examples are written for Bash, and zsh breaks some of them: by default it doesn't treat `#` as a comment when you type at the prompt, it doesn't split unquoted variables (the whole point of B3), it numbers arrays from 1 instead of 0, and it refuses to run a command whose wildcard matches nothing. Type `exit` to go back to zsh. The scripts you write always run in Bash, because their first line says so.
 
 A command is a program name followed by arguments, separated by spaces. Arguments that start with `-` are usually **options**:
 
@@ -51,7 +53,7 @@ file export.bin           # guess what kind of file it is
 mkdir -p notes/kestrel    # make a folder, and any missing parents, with no error if it exists
 touch notes/todo.md       # create an empty file, or update an existing file's modified time
 cp a.txt b.txt            # copy a file
-cp -r logs/ logs-backup/  # copy a folder and everything in it
+cp -R logs logs-backup    # copy a folder and everything in it
 mv b.txt archive/         # move (or rename) a file
 rm b.txt                  # delete a file
 rm -r logs-backup/        # delete a folder and everything in it
@@ -61,7 +63,7 @@ rm -r logs-backup/        # delete a folder and everything in it
 
 ### Wildcards
 
-The shell expands wildcards into matching names before the command runs. `*` matches any run of characters, `?` one character:
+The shell expands wildcards into matching names before the command runs. If nothing matches, Bash passes the pattern on as it is. `*` matches any run of characters, `?` one character:
 
 ```bash
 ls *.log            # every name ending in .log, in this folder
@@ -110,16 +112,16 @@ find . -type f -name '*.log' | wc -l    # how many are logs
 ls -lt logs | head -n 5                 # the newest logs first (-t sorts by modified time)
 tail -n 50 logs/app.log                 # how does the latest log end?
 grep -c ' ERROR ' logs/app.log          # how many error lines? (-c counts matching lines)
-grep -rlE 'password|secret|token' .     # did they send any credentials by mistake?
+grep -rliE 'password|secret|token' .    # did they send any credentials by mistake?
 ```
 
-The last line matters. If the customer sent a credential, don't open or copy it: tell their IT contact so they can rotate it, and write it in the risk log. `-E` switches `grep` to extended patterns, where `|` means "or".
+The last line matters. If the customer sent a credential, don't open or copy it: tell their IT contact so they can rotate it, and write down what you found and who you told. `-i` ignores case, and `-E` switches `grep` to extended patterns, where `|` means "or".
 
 Each answer should lead to the next question. That habit, one small question, one command, read the answer, is most of what working in a shell is.
 
 ## Try it
 
-Do these in `~/code/bash`, this training's folder, without looking anything up beyond `man`:
+Do these in `~/code/bash`, this training's folder, without looking anything up beyond `man` and `help`:
 
 1. Print the absolute path of the `exercises` folder, from anywhere, using `cd` and `pwd`.
 2. Count the `.sh` files under `exercises`.
@@ -127,16 +129,26 @@ Do these in `~/code/bash`, this training's folder, without looking anything up b
 4. Show the last 5 lines of `Makefile`.
 5. Find out whether `jq` is a builtin or a program, and where it is.
 
+<details><summary>Answers</summary>
+
+1. `cd ~/code/bash/exercises && pwd`. Starting with `~` makes the path absolute, so it works from anywhere.
+2. `find exercises -name '*.sh' | wc -l` prints 27: three scripts in each of the nine folders. Any you've added count too.
+3. `grep -rl curl exercises`.
+4. `tail -n 5 Makefile`.
+5. `type jq` says it's a program and gives its path. So does `command -v jq`, with the path alone.
+
+</details>
+
 ## Exercise
 
-Open [`exercises/01_explore/explore.sh`](../exercises/01_explore/explore.sh). It has four functions to fill in, one question about a handoff folder each, with the rules in its comments. Each answer is one command or a short pipeline. Run the tests from `toolkit-bash/`:
+Open [`exercises/01_explore/explore.sh`](../exercises/01_explore/explore.sh). It has four functions to fill in, one question about a handoff folder each, with the rules in its comments. Each answer is one command or a short pipeline. Run the tests from this training's folder:
 
 ```bash
 cd ~/code/bash
 ./run-tests.sh 01_explore
 ```
 
-**Done when:** it prints `7 passed, 0 failed`. Then open `solution.sh` in the same folder and write one difference from your answer in your field notes.
+**Done when:** it prints `7 passed, 0 failed`. Then open `solution.sh` in the same folder and write down one difference from your answer.
 
 ## Self-check
 

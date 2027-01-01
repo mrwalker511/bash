@@ -2,7 +2,7 @@
 
 A hands-on training in Bash for engineers who work on machines they didn't set up: a customer's servers, their containers, their CI runners. Nine modules take you from your first command to shell scripts you'd trust in a customer's production environment. Each module has a lesson with worked examples, commands to try, an exercise with automated tests, and five self-check questions. The last module is a capstone you keep: a tested, linted preflight check for customer machines, in a repo of your own.
 
-**Prefer to stay in the terminal, or learning on a phone?** `./learn.sh` has the whole course in a menu, with quizzes and saved progress. On Android, follow [the Termux guide](docs/termux.md).
+**Prefer to stay in the terminal, or learning on a phone?** `./learn.sh` has the whole course in a menu, with quizzes and saved progress. On Android, [install it in Termux](#android-install-it-in-termux).
 
 There are no time limits. A module a week is a good pace, and the order of the modules matters more than the calendar.
 
@@ -14,13 +14,34 @@ This training also teaches where Bash stops. Google's shell style guide says she
 
 ## Start here
 
+**On a computer,** do the three steps below. **On an Android phone,** use these instead.
+
+### Android: install it in Termux
+
+[Termux](https://termux.dev/) is an app that gives your phone a real terminal. Get it [from F-Droid](https://f-droid.org/packages/com.termux/), open it, and run these one line at a time. If you're asked a question, press Enter.
+
+```bash
+pkg update
+pkg upgrade
+pkg install git jq shellcheck
+mkdir -p ~/projects && cd ~/projects
+git clone https://github.com/mrwalker511/bash.git && cd bash
+./learn.sh check
+./learn.sh
+```
+
+**Done when:** `check` ends with "Ready", and the last command shows a menu of nine modules. Type `1` to begin.
+
+To open it again later, run `~/projects/bash/learn.sh`. [The Termux guide](docs/termux.md) covers using the menu, getting updates, what's different on a phone, and adding your own AI model.
+
+### Mac, Linux or Windows
+
 - [ ] **1. Install the tools** (short)  
   You need Git, Bash 5 or newer, [ShellCheck](https://www.shellcheck.net/) (a linter that catches most shell bugs before you run them) and [jq](https://jqlang.org/) (for JSON). Docker is needed only for one step of the capstone.
 
   - **Mac:** `brew install git bash shellcheck jq`, then open a new terminal. macOS keeps Bash 3.2 at `/bin/bash`, the last version released under the GPL v2 license, while newer versions use GPL v3 ([Julio Merino, 2019](https://jmmv.dev/2019/11/macos-bash-baggage.html)). Since macOS Catalina your interactive shell is zsh ([Apple: change the default shell](https://support.apple.com/guide/terminal/trml113/mac)). To follow the lessons, type `bash` in the terminal first; [B1](lessons/b1-terminal-files-help.md#the-terminal-and-the-shell) says why. The scripts here start with `#!/usr/bin/env bash`, which runs the first `bash` on your `PATH`, and Homebrew's goes first.
   - **Linux:** your distribution's Bash is almost certainly 5 already (Ubuntu 24.04 ships 5.2). On Debian or Ubuntu: `sudo apt-get install git shellcheck jq`.
   - **Windows:** use WSL with Ubuntu, then follow the Linux line.
-  - **Android:** follow [the Termux guide](docs/termux.md) instead of these steps.
 
   **Done when:** this prints Bash 5 or newer, a ShellCheck version and a jq version:
 

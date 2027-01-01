@@ -28,4 +28,26 @@ jobs:
       - run: brew install bash jq
       - run: echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
       - run: bash --version | head -n 1
-      - run: make exercises template claims docs
+      - run: make exercises template claims docs app
+
+  termux:
+    # The same tests in Termux, the Android terminal, using its official container image.
+    name: Tests (Android, Termux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start Termux and install the tools
+        run: |
+          docker run -d --name termux termux/termux-docker:x86_64 sleep 3600
+          cat > termux.sh <<'SCRIPT'
+          #!/usr/bin/env bash
+          # Runs a command as the app user, in the login shell the app would open.
+          exec docker exec -i -u system termux /data/data/com.termux/files/usr/bin/login -c "$1"
+          SCRIPT
+          chmod +x termux.sh
+          ./termux.sh 'yes | pkg upgrade && pkg install -y git jq'
+      - name: Copy the course into the home folder
+        run: git archive HEAD | ./termux.sh 'mkdir -p ~/projects/bash && tar x -C ~/projects/bash'
+      - run: ./termux.sh 'cd ~/projects/bash && ./run-tests.sh --solutions'
+      - run: ./termux.sh 'cd ~/projects/bash && test/claims.sh'
+      - run: ./termux.sh 'cd ~/projects/bash && test/check-docs.sh && test/learn-test.sh'

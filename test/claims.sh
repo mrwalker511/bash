@@ -35,7 +35,7 @@ claim() {
 claim B1 "grep treats a dot as any character" 1 'echo v112 | grep -c v1.2'
 claim B1 "-F makes the dot a dot" 0 'echo v112 | grep -cF v1.2'
 claim B1 "a wildcard with no match stays as it is" '*.nomatch' 'echo *.nomatch'
-claim B1 "27 scripts under exercises" 27 'cd "$here"; git ls-files "exercises/*.sh" | grep -c .'
+claim B1 "27 scripts under exercises" 27 'cd "$here"; for d in exercises/0*/; do n="$(basename "$d")"; ls "$d${n#0?_}.sh" "$d"solution.sh "$d"test.sh; done | grep -c .'
 claim B2 "> out 2>&1 catches both streams" 2 '{ echo a; echo b >&2; } >o 2>&1; grep -c . o'
 claim B2 "2>&1 > out catches only stdout" $'b\n1' '{ echo a; echo b >&2; } 2>&1 >o; grep -c . o'
 claim B2 "sort f > f empties the file" 0 'echo x >f; sort f >f; echo $(($(wc -c <f)))'

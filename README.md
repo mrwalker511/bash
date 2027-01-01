@@ -2,6 +2,8 @@
 
 A hands-on training in Bash for engineers who work on machines they didn't set up: a customer's servers, their containers, their CI runners. Nine modules take you from your first command to shell scripts you'd trust in a customer's production environment. Each module has a lesson with worked examples, commands to try, an exercise with automated tests, and five self-check questions. The last module is a capstone you keep: a tested, linted preflight check for customer machines, in a repo of your own.
 
+**Prefer to stay in the terminal, or learning on a phone?** `./learn.sh` has the whole course in a menu, with quizzes and saved progress. On Android, follow [the Termux guide](docs/termux.md).
+
 There are no time limits. A module a week is a good pace, and the order of the modules matters more than the calendar.
 
 ## Why Bash, and how much
@@ -18,6 +20,7 @@ This training also teaches where Bash stops. Google's shell style guide says she
   - **Mac:** `brew install git bash shellcheck jq`, then open a new terminal. macOS keeps Bash 3.2 at `/bin/bash`, the last version released under the GPL v2 license, while newer versions use GPL v3 ([Julio Merino, 2019](https://jmmv.dev/2019/11/macos-bash-baggage.html)). Since macOS Catalina your interactive shell is zsh ([Apple: change the default shell](https://support.apple.com/guide/terminal/trml113/mac)). To follow the lessons, type `bash` in the terminal first; [B1](lessons/b1-terminal-files-help.md#the-terminal-and-the-shell) says why. The scripts here start with `#!/usr/bin/env bash`, which runs the first `bash` on your `PATH`, and Homebrew's goes first.
   - **Linux:** your distribution's Bash is almost certainly 5 already (Ubuntu 24.04 ships 5.2). On Debian or Ubuntu: `sudo apt-get install git shellcheck jq`.
   - **Windows:** use WSL with Ubuntu, then follow the Linux line.
+  - **Android:** follow [the Termux guide](docs/termux.md) instead of these steps.
 
   **Done when:** this prints Bash 5 or newer, a ShellCheck version and a jq version:
 
@@ -35,7 +38,7 @@ This training also teaches where Bash stops. Google's shell style guide says she
 
   **Done when:** it prints `90 passed, 0 failed`. That's the reference answers passing their tests; your own answers start from stubs that fail until you write them.
 
-- [ ] **3. Open [B1](lessons/b1-terminal-files-help.md) and start.**
+- [ ] **3. Open [B1](lessons/b1-terminal-files-help.md) and start,** or run `./learn.sh` to do it all in the terminal.
 
 ## The nine modules
 
@@ -78,11 +81,12 @@ Customer machines are mostly Linux; your laptop may be a Mac. Where a command be
 | [`bin/fetch.sh`](bin/fetch.sh) | Download a file safely: retries with backoff, an atomic write, an optional SHA-256 check, cleanup on any exit. The reference answer to exercise 07 |
 | [`bin/preflight.sh`](bin/preflight.sh) | Check a customer's machine before an install: tools and versions, settings (never printed), disk, writable folders, endpoints. The reference answer to exercise 09 |
 | [`templates/script.sh`](templates/script.sh) | The starting point for a production script: strict mode, logging, `-h`, `-n` dry run, cleanup trap, `main "$@"` |
+| [`learn.sh`](learn.sh) | The course as a terminal app: `./learn.sh` for the menu, `./learn.sh -h` for the commands |
 | [`run-tests.sh`](run-tests.sh) | Runs the tests: `./run-tests.sh [--solutions] [exercise...] [-k word]` |
 | [`test/lib.sh`](test/lib.sh) | The test helpers: `run`, which captures stdout, stderr and the exit status, and a few `assert_` functions |
 | [`test/claims.sh`](test/claims.sh) | Runs what the lessons say: one check per factual claim, on Linux and macOS |
 | [`test/check-docs.sh`](test/check-docs.sh) | Checks the lessons' links, test counts and code examples |
-| [`docs/`](docs/) | [How this training teaches](docs/how-this-training-teaches.md) and a [glossary](docs/glossary.md) |
+| [`docs/`](docs/) | [The Termux guide](docs/termux.md), [how this training teaches](docs/how-this-training-teaches.md) and a [glossary](docs/glossary.md) |
 
 ```bash
 ./run-tests.sh 01_explore       # your answer to exercise 01
@@ -94,6 +98,7 @@ make exercises                  #   every reference answer
 make template                   #   the production template
 make claims                     #   the lessons' facts about Bash and the tools, tried for real
 make docs                       #   links, headings, test counts and the syntax of every example
+make app                        #   the terminal version, learn.sh
 ```
 
 ### How the tests work
@@ -103,8 +108,8 @@ A test file defines functions named `test_...`. The runner runs each one in its 
 ### Versions
 
 - **Bash 5 or newer.** The runner stops with a message on older versions.
-- **Linux and macOS.** Everything uses only what works with both the GNU and the BSD versions of the standard tools.
-- **ShellCheck.** Every script passes ShellCheck 0.9 (Ubuntu 24.04's package) and 0.11.
+- **Linux, macOS and Android (Termux).** Everything uses only what works with both the GNU and the BSD versions of the standard tools, and CI runs the tests on all three.
+- **ShellCheck.** Every script passes ShellCheck 0.9 (Ubuntu 24.04's package), 0.11 and 0.12.
 
 ### If something fails
 

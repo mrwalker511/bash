@@ -1,11 +1,11 @@
-.PHONY: check lint exercises template claims docs app
+.PHONY: check lint exercises template claims docs taught app
 
 # Every shell file in the repo: the runner, the test scripts, the finished scripts, the
 # template, and each exercise's stub, reference answer and tests.
 SCRIPTS := run-tests.sh learn.sh $(wildcard test/*.sh bin/*.sh templates/*.sh exercises/*/*.sh)
 
 # What CI runs. "make -j 4 check" runs the parts at the same time.
-check: lint exercises template claims docs app
+check: lint exercises template claims docs taught app
 
 lint:
 	shellcheck -x $(SCRIPTS)
@@ -28,6 +28,10 @@ claims:
 # Links, headings, test counts, and the syntax of every example in the lessons.
 docs:
 	./test/check-docs.sh
+
+# Everything a reference answer uses must be in that lesson or an earlier one.
+taught:
+	./test/check-taught.sh
 
 # The terminal version of the course, learn.sh.
 app:

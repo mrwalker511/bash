@@ -48,7 +48,8 @@ version_ge() {
   local -a a b
   read -r -a a <<<"$1"
   read -r -a b <<<"$2"
-  local i n=$((${#a[@]} > ${#b[@]} ? ${#a[@]} : ${#b[@]}))
+  local i n=${#a[@]}
+  if ((${#b[@]} > n)); then n=${#b[@]}; fi
   for ((i = 0; i < n; i++)); do
     local x="${a[i]:-0}" y="${b[i]:-0}"
     ((10#$x > 10#$y)) && return 0

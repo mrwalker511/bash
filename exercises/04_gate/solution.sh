@@ -2,7 +2,7 @@
 # Reference answer for exercise 04.
 
 usage() {
-  echo "usage: ${0##*/} THRESHOLD RESULTS_FILE" >&2
+  echo "usage: gate.sh THRESHOLD RESULTS_FILE" >&2
   exit 2
 }
 

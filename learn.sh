@@ -13,8 +13,9 @@
 #   test B    run the exercise's tests
 #   compare B see the reference answer
 #   quiz B    the self-check questions, one at a time
+#   hint B    hints for the exercise, without the answer
 #   ask B     ask your own AI model a question (optional, see docs/termux.md)
-#   hint B    ask it for a hint on your exercise answer
+#   aihint B  ask it for a hint on your exercise answer
 #   check     see whether the tools the course needs are installed
 #
 # Environment: EDITOR, NO_COLOR, LEARN_AI_URL, LEARN_AI_MODEL.
@@ -168,7 +169,8 @@ overview() {
 
 read_lesson() {
   # Stops before the tasks and the self-check, whose answers shouldn't be in view.
-  awk '/^ *```/ { code = !code } !code && /^## (Try it|Exercise|Self-check)$/ { exit } { print }' \
+  awk '/^ *```/ { code = !code } !code && /^## (Try it|Exercise|Self-check)$/ { exit }
+    /<summary>Stuck/ { skip = 1 } !skip { print } /<\/details>/ { skip = 0 }' \
     "$lesson" | show
   put lesson read
 }
@@ -190,7 +192,7 @@ try_it() {
 
 task() {
   # The exercise's header comment is its specification.
-  { echo "Your answer goes in: ${answer#"$here"/}"; echo; sed -n '/^#!/d; /^# shellcheck/d; /^#/!q; s/^# \{0,1\}//p' "$answer"; } \
+  { echo "Your answer goes in: ${answer#"$here"/}"; echo "New to this? Read \"Before you start the exercise\" in the lesson first."; echo; sed -n '/^#!/d; /^# shellcheck/d; /^#/!q; s/^# \{0,1\}//p' "$answer"; } \
     | fold -s -w "$(screen_width)" | page
 }
 
@@ -225,7 +227,7 @@ run_tests() {
     put tests passed
     echo "Well done. Now compare your answer with the reference answer."
   else
-    echo "Fix the first FAIL, then run the tests again."
+    echo "Fix the first FAIL, then run the tests again. Stuck? ./learn.sh hint $n"
     return 1
   fi
 }
@@ -298,6 +300,11 @@ ask() {
 }
 
 hint() {
+  awk '/<\/details>/ { on = 0 } on { print } /<summary>Stuck/ { on = 1 }' "$lesson" | show
+  echo "See also: \"Before you start the exercise\" in the lesson."
+}
+
+aihint() {
   local results
   results="$("$BASH" "$here/run-tests.sh" "$exercise" 2>&1 | grep -v '^  ok' | head -n 30)"
   ai "You are a patient Bash tutor. Give ONE short hint about the first failing test, in under 100 words. Do not write the solution or any complete line of it." \
@@ -356,9 +363,10 @@ module_menu() {
   5 Exercise: run the tests
   6 Exercise: compare answers
   7 Quiz
+  h Hints for the exercise
   8 Practice shell
   9 Ask your AI model (optional)
-  h AI hint on your answer
+  a AI hint on your answer (optional)
   0 Back
 MENU
     ask_user "> "
@@ -374,6 +382,7 @@ MENU
       8) practice ;;
       9) (ask "") ;;
       h) (hint) ;;
+      a) (aihint) ;;
       0 | q) return 0 ;;
       *) echo "Type a number from the list." ;;
     esac
@@ -413,7 +422,7 @@ main() {
     "") main_menu ;;
     -h | --help | help) usage ;;
     list | next | check) "$command" ;;
-    read | try | task | edit | test | compare | quiz | ask | hint)
+    read | try | task | edit | test | compare | quiz | hint | ask | aihint)
       (($# >= 1)) || die "which module? like: ./learn.sh $command 3" 2
       pick "$1"
       shift

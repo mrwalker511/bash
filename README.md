@@ -86,6 +86,7 @@ Customer machines are mostly Linux; your laptop may be a Mac. Where a command be
 | [`test/lib.sh`](test/lib.sh) | The test helpers: `run`, which captures stdout, stderr and the exit status, and a few `assert_` functions |
 | [`test/claims.sh`](test/claims.sh) | Runs what the lessons say: one check per factual claim, on Linux and macOS |
 | [`test/check-docs.sh`](test/check-docs.sh) | Checks the lessons' links, test counts and code examples |
+| [`test/check-taught.sh`](test/check-taught.sh) | Checks that each exercise's answer uses only what the lessons have shown by then |
 | [`docs/`](docs/) | [The Termux guide](docs/termux.md), [how this training teaches](docs/how-this-training-teaches.md) and a [glossary](docs/glossary.md) |
 
 ```bash
@@ -98,6 +99,7 @@ make exercises                  #   every reference answer
 make template                   #   the production template
 make claims                     #   the lessons' facts about Bash and the tools, tried for real
 make docs                       #   links, headings, test counts and the syntax of every example
+make taught                     #   nothing in a reference answer comes before its lesson
 make app                        #   the terminal version, learn.sh
 ```
 

@@ -150,6 +150,47 @@ fi
 
 Three things to notice. The `[[ -e "$f" ]] || continue` line handles an empty folder, where Bash leaves the pattern `*.csv` as it is. The last line makes the script's exit status mean something without an `if`. And every problem goes to stderr while the good lines go to stdout, so the output can be kept as a report. Note that `wc -l` counts newlines, so a last row without one isn't counted; good enough for a smoke check, and the kind of limit worth writing in the script's header.
 
+### Before you start the exercise
+
+**Splitting each line into variables.** Give `read` several names, and it puts the first word in the first variable, the second word in the second, and so on. Without `IFS=`, it also ignores spaces at the start and end of the line:
+
+```bash
+# scores.txt has lines like:   ana 12
+lineno=0
+while read -r name score _ || [[ -n "$name" ]]; do
+  lineno=$((lineno + 1))
+  if [[ -z "$name" ]]; then continue; fi           # a blank line: go on to the next one
+  if [[ "$name" == "#"* ]]; then continue; fi      # a comment
+  if [[ ! "$score" =~ ^[0-9]+$ ]]; then
+    echo "line $lineno: not a number: $score" >&2
+    exit 2
+  fi
+  echo "$name scored $score"
+done < scores.txt
+```
+
+- `_` catches anything left on the line that you don't need. Without it, the last variable would get the whole rest of the line.
+- `continue` skips to the next time round the loop. `break` leaves the loop.
+- `|| [[ -n "$name" ]]` is the fix for a last line without a newline, from trap 1 above.
+
+To split text that's in a variable, use `<<<`, which hands a command a piece of text as its input: `read -r first rest <<< "$line"`.
+
+**Refuse bad input first.** Check everything you were given before you do any work, and give each problem its own message. Note the order here: first that it's made of digits, and only then the arithmetic.
+
+```bash
+age="$1"
+if [[ ! "$age" =~ ^[0-9]+$ ]]; then
+  echo "AGE must be a whole number, got: $age" >&2
+  exit 2
+fi
+if ((10#$age > 150)); then        # 10#: so 08 is read as 8, not as a bad octal number
+  echo "AGE must be 150 or less" >&2
+  exit 2
+fi
+```
+
+**Plan the script before you write it.** Most scripts that check something have the same five steps: check the arguments, check the file, loop over the lines and count, check that you counted something, print the result and exit with the right status.
+
 ## Try it
 
 1. Run `grep -q nothing-matches /etc/hosts; echo $?`, then `grep -q x /no/such/file; echo $?`. What do the two statuses tell a script?
@@ -176,6 +217,16 @@ Open [`exercises/04_gate/gate.sh`](../exercises/04_gate/gate.sh). It's an eval g
 cd ~/projects/bash
 ./run-tests.sh 04_gate
 ```
+
+<details><summary>Stuck? Hints</summary>
+
+- **Follow the five steps** above, and run the tests after each one. Some pass early.
+- **Arguments:** `$#` must be exactly 2. A missing or unreadable file fails `[[ -r "$file" ]]`.
+- **The loop** has the same shape as the scores example. Count every case in `total`, and the passes in `passed`. A `case` on the result needs three branches: `pass`, `fail` and `*`.
+- **The verdict:** don't compare the rounded percentage. Passing means `passed * 100` is at least `threshold * total`.
+- **Order matters:** print the result line before you `exit`, and print nothing on standard output for a usage problem.
+
+</details>
 
 **Done when:** it prints `12 passed, 0 failed`. Then compare with `solution.sh` and note one difference.
 

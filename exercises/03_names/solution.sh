@@ -5,7 +5,9 @@ show_args() {
   # "$@" expands to every argument as its own word, untouched, and printf reuses its
   # format once per argument. With no arguments printf still runs the format once and
   # prints [], so return early in that case.
-  (($# > 0)) || return 0
+  if (($# == 0)); then
+    return 0
+  fi
   printf '[%s]\n' "$@"
 }
 

@@ -164,6 +164,45 @@ Notice how the names go into an array, `names+=(...)`, so a name is never split;
 
 What could be better, as a learning exercise: its main logic runs at the top level rather than in a `main` function, so you can't source it to test one piece. For a runner this size that's a fair trade. As a script grows, that's the signal to restructure it, or, past about 100 lines, to move to Python (B8).
 
+### Before you start the exercise
+
+**Doing something once for each different value.** Keep an associative array of what you've seen:
+
+```bash
+declare -A seen=()                       # inside a function, use local -A
+for fruit in apple pear apple; do
+  if [[ -n "${seen[$fruit]:-}" ]]; then  # :- means "empty if it isn't there", for set -u
+    continue
+  fi
+  seen[$fruit]=1
+  echo "$fruit"                          # apple, then pear: the second apple is skipped
+done
+```
+
+**Adding a file's lines to an array.** The function adds to an array that `main` created without `local`, so both can see it:
+
+```bash
+read_list() {
+  local file="$1" line
+  while read -r line || [[ -n "$line" ]]; do   # no IFS=, so spaces around the text go
+    if [[ -z "$line" || "$line" == "#"* ]]; then continue; fi
+    items+=("$line")
+  done < "$file"
+}
+items=()
+read_list shopping.txt
+items+=("$@")                                  # then add the arguments after them
+```
+
+**Checking a variable you only know by name.** `${!name:-}` ([B3](b3-variables-quoting.md#before-you-start-the-exercise)) is the value of the variable whose name is in `name`, or empty if there isn't one. Test it, and don't print it:
+
+```bash
+name="HOME"
+if [[ -n "${!name:-}" ]]; then echo "$name is set"; fi
+```
+
+**Saying how it went.** A function can keep a note of trouble and report it at the end: start with `missing=0`, set `missing=1` when something's wrong, and finish with `return "$missing"`. When `main` is the last thing a script runs, that becomes the script's exit status.
+
 ## Try it
 
 1. Write a function `is_weekday` that returns 0 on Monday to Friday and 1 otherwise, using `date +%u` (1 is Monday). Use it in an `if`.
@@ -190,6 +229,17 @@ Open [`exercises/05_envcheck/envcheck.sh`](../exercises/05_envcheck/envcheck.sh)
 cd ~/projects/bash
 ./run-tests.sh 05_envcheck
 ```
+
+<details><summary>Stuck? Hints</summary>
+
+- **Build it in this order:** `usage` and `-h`, then the `getopts` loop, then names from the arguments, then `-f`, then `-q`.
+- **Two loops, not one.** First go through all the names and stop with status 2 if any isn't valid. Then go through them again to check the variables. That's how nothing gets checked when a name is bad.
+- **A valid name** matches `^[A-Za-z_][A-Za-z0-9_]*$`.
+- **`-f`:** make sure the file is readable before you read it.
+- **Streams:** `ok` goes to standard output and `missing` to standard error.
+- **With `set -e`,** write `if ((quiet == 0)); then ...; fi`, so a false test can't stop the script.
+
+</details>
 
 **Done when:** it prints `9 passed, 0 failed`. Then compare with `solution.sh` and note one difference.
 

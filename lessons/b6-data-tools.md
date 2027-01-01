@@ -17,7 +17,7 @@ A **regular expression** (regex) is a pattern for text. `grep`, `sed` and `awk` 
 | `[abc]`, `[^0-9]` | one of a, b, c; one character that isn't a digit |
 | `[[:digit:]]`, `[[:alpha:]]`, `[[:alnum:]]`, `[[:space:]]` | a digit, letter, letter or digit, whitespace |
 | `x*`, `x+`, `x?` | zero or more x; one or more; zero or one |
-| `x{3}`, `x{2,4}` | exactly 3 x; 2 to 4 |
+| `x{3}`, `x{2,4}`, `x{6,}` | exactly 3 x; 2 to 4; 6 or more |
 | `(ab\|cd)` | ab or cd |
 | `\.` | a literal dot |
 
@@ -95,6 +95,69 @@ jq -s 'map(.latency_ms) | max' traces.jsonl                      # the slowest r
 
 The third line is error analysis in one command: it counts failures by kind, which tells you where to look first. `jq` does the JSON, and the B2 pipeline does the counting. The fifth line finds a logging gap worth raising with the customer: failures with nothing recorded about why.
 
+### Before you start the exercise
+
+The exercise is one script with three jobs, and each job uses one tool. These are the pieces that go beyond the one-liners above.
+
+**One script, several subcommands.** Give each job a function, and let `case` ([B4](b4-tests-loops-exit-status.md)) pick one from the first argument:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() { echo "usage: files.sh count|biggest DIR" >&2; exit 2; }
+count() { find "$1" -type f | wc -l; }
+biggest() { ls -S "$1" | head -n 1; }
+
+(($# == 2)) || usage
+case "$1" in
+  count) count "$2" ;;
+  biggest) biggest "$2" ;;
+  *) usage ;;
+esac
+```
+
+`set -euo pipefail` makes the script stop when something fails, even in the middle of a pipeline, such as `jq` reading a broken line. [B7](b7-production-scripts.md#strict-mode-and-where-it-stops-protecting-you) explains it; for now, copy it.
+
+**`awk`: a total for each name.** `n[$1]++` counts rows, and `+=` adds up a column. Use the same key for both, then print them together at the end. Say `sales.csv` has lines like `Ana,north,12.50`:
+
+```bash
+awk -F, '
+  NR > 1 {
+    sub(/\r$/, "")          # remove a Windows \r from the end of the line, if there is one
+    rows[$1]++
+    total[$1] += $3
+  }
+  END {
+    for (name in rows) printf "%s,%d,%.2f\n", name, rows[name], total[name]
+  }
+' sales.csv
+```
+
+In `printf`, `%s` is text, `%d` a whole number and `%.2f` a number with 2 decimals. `sub(/pattern/, "new")` replaces the first match in the line, like `s` in `sed`.
+
+**`sort`: by a column, and by two.** `-k3,3` means "compare field 3 only". Letters after it apply to that field: `n` as a number, `r` reversed.
+
+```bash
+sort -t, -k3,3nr totals.csv     # fields split on commas; field 3, biggest number first
+sort -k1,1nr -k2 counts.txt     # field 1, biggest first; equal counts go by the text after it
+```
+
+Put `LC_ALL=C` in front so that the order is the same on every machine (B2).
+
+**`sed`: a number that stands alone.** To replace a 4-digit PIN but not 4 digits inside a longer number, match the character on each side too, and put it back with `\1` and `\2`:
+
+```bash
+sed -E 's/(^|[^0-9])[0-9]{4}([^0-9]|$)/\1[PIN]\2/g' notes.txt
+```
+
+`(^|[^0-9])` means "the start of the line, or one character that isn't a digit". There's a catch: in `1234 5678`, the first match uses up the space, so the second number has nothing in front of it to match. Running the same edit twice fixes that. `-e` gives `sed` several edits, done in order:
+
+```bash
+pin='s/(^|[^0-9])[0-9]{4}([^0-9]|$)/\1[PIN]\2/g'
+sed -E -e 's/colour/color/g' -e "$pin" -e "$pin" notes.txt
+```
+
 ## Try it
 
 Use the files in `exercises/06_report/data/`:
@@ -123,6 +186,16 @@ Open [`exercises/06_report/report.sh`](../exercises/06_report/report.sh). It has
 cd ~/projects/bash
 ./run-tests.sh 06_report
 ```
+
+<details><summary>Stuck? Hints</summary>
+
+- **Start from `files.sh` above** and change the names. Add a check that the file can be read, with exit status 2. Then do one job at a time: `./run-tests.sh 06_report -k payers` runs only the tests for that job.
+- **`payers`:** the payer is field 2 and the paid amount is field 5. Sort after `awk`, by the third field of what it printed.
+- **`errors`:** the third `jq` command in the worked example gives one code per line. Count them as in B2, remove the spaces in front of the counts, then sort by two keys.
+- **`redact`, emails:** write the pattern in the order the task describes it: `[[:alnum:]._%+-]+`, then `@`, then letters, digits, dots or dashes, then `\.`, then letters.
+- **`redact`, SSNs:** the PIN example with a different number in the middle.
+
+</details>
 
 **Done when:** it prints `10 passed, 0 failed`. Then compare with `solution.sh` and note one difference.
 

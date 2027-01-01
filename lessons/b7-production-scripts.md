@@ -147,6 +147,56 @@ sha256sum data/raw/* > data/SHA256SUMS    # on a Mac: shasum -a 256 data/raw/*
 
 The last line records what you downloaded. Many sources don't publish checksums, so record your own the first time; next time, `sha256sum -c data/SHA256SUMS` (on a Mac, `shasum -a 256 -c data/SHA256SUMS`) proves a teammate has exactly the same data, which is what makes a result reproducible.
 
+### Before you start the exercise
+
+`fetch.sh` is the longest script so far, but it's made of pieces you can write and try one at a time.
+
+**Keeping a command's exit status.** In the `else` branch, `$?` is still the status of the command that failed. Save it at once, because the next command replaces it:
+
+```bash
+if curl -fsSL -o page.html "$url"; then
+  echo "saved" >&2
+else
+  code=$?
+  echo "curl failed with status $code" >&2
+fi
+```
+
+**Asking curl for the HTTP status.** `-w '%{http_code}'` makes `curl` print the status, such as 200 or 404, when it finishes. The page itself goes to the `-o` file, so you can capture the status by itself. It's `000` when nothing answered:
+
+```bash
+if http="$(curl -fsSL -w '%{http_code}' -o page.html "$url")"; then
+  echo "got it: $http" >&2
+fi
+case "$http" in
+  429) echo "asked too often: try later" >&2 ;;
+  4??) echo "this won't change: give up" >&2 ;;    # ? is any one character: 400 to 499
+esac
+```
+
+**Doubling a wait that may be a fraction.** Bash can't do `0.5 * 2`, so let `awk` do it. `-v` passes a value in, and `BEGIN` runs without reading any input:
+
+```bash
+delay="${WAIT:-1}"                                       # from the environment, or 1
+delay="$(awk -v d="$delay" 'BEGIN { print d * 2 }')"
+```
+
+**A checksum on any system.** Linux has `sha256sum`, and some Macs have only `shasum`. Both print the checksum, a space, then the file's name, so keep the first field. Checksums may be written in capitals, so turn yours into lowercase with `tr 'A-F' 'a-f'` before you compare.
+
+```bash
+sha256() {
+  if command -v sha256sum >/dev/null; then
+    sha256sum "$1" | cut -d ' ' -f 1
+  else
+    shasum -a 256 "$1" | cut -d ' ' -f 1
+  fi
+}
+```
+
+**The two halves of a path.** `dirname "$dest"` prints the folder, and prints `.` when there isn't one. `${dest##*/}` is the name (B3).
+
+**The order of work:** read the options, check them all, stop if the file is already right, make the temporary file, download with retries, check the checksum, move the file into place.
+
 ## Try it
 
 1. Run `bash -c 'set -e; i=0; ((i++)); echo reached'`. Then change it to `i=$((i + 1))`.
@@ -189,6 +239,17 @@ cd ~/projects/bash
 ./run-tests.sh 07_fetch
 shellcheck exercises/07_fetch/fetch.sh
 ```
+
+<details><summary>Stuck? Hints</summary>
+
+- **Add the template under the task's comment:** `tail -n +2 templates/script.sh >> exercises/07_fetch/fetch.sh`, then delete the two "not written yet" lines. It has the strict mode, `log`, `die`, traps and option loop already. Change `tmpdir` to one temporary file.
+- **Get a plain download working first,** with no options. Then add one requirement at a time, in the order they're numbered.
+- **Checks that exit 2:** `-r` matches `^[1-9][0-9]*$`. `-s` in lowercase matches `^[0-9a-f]{64}$`. The folder passes both `-d` and `-w`, and DEST itself isn't a folder (`-d`).
+- **The retry loop** in "Retries, backoff and timeouts" is the right shape. Replace its doubling with the `awk` one, and stop early on a 4xx.
+- **Killed during the wait?** `sleep "$delay" &` and then `wait $!`, with traps on both INT and TERM.
+- **Nothing on standard output:** `log` must end in `>&2`, and the `-w` output must be captured.
+
+</details>
 
 **Done when:** it prints `14 passed, 0 failed` and ShellCheck prints nothing. Then compare with [`bin/fetch.sh`](../bin/fetch.sh) and note one difference.
 

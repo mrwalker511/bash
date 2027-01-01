@@ -69,12 +69,13 @@ echo "$pattern"   # prints *
 
 **The rule: put double quotes around every expansion, `"$var"`, `"$(cmd)"`, `"$@"`, unless you can say why not.** Google's guide says to "always quote strings containing variables, command substitutions, spaces or shell meta characters" ([Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html)), and the first entry in [BashPitfalls](https://mywiki.wooledge.org/BashPitfalls) is a loop broken by exactly this (self-check question 1 below is that loop). ShellCheck (B7) flags every one it finds.
 
-The three kinds of quotes:
+The kinds of quotes:
 
 | Written | What happens inside | Use it for |
 |---|---|---|
 | `'single'` | Nothing: every character is literal | Patterns and text with `$` or `\` in them: `grep '$HOME'`, `awk '{print $1}'` |
 | `"double"` | `$var`, `$(cmd)` and `$((math))` expand, and `\` still escapes `$`, `"`, `\` and the backtick; no splitting, no globbing | Almost every expansion |
+| `$'dollar'` | `\n` is a newline, `\t` a tab, `\r` a carriage return; nothing else expands | Special characters: `$'\r'` |
 | no quotes | Splitting and globbing on the expanded result | Wildcards you want expanded (`*.log`), and almost nothing else |
 
 ### All the arguments: `"$@"`
@@ -105,10 +106,12 @@ Bash can change a variable's value as it expands it, with no extra programs:
 | `${p//\//_}` | Replace every match (here, every `/`) | `reports_2026_denials.tar.gz` |
 | `${#p}` | The length | `27` |
 | `${p:0:7}` | A substring: from offset 0, 7 characters | `reports` |
+| `${p:8}` | A substring: from offset 8 to the end | `2026/denials.tar.gz` |
 | `${name:-guest}` | The value, or `guest` if unset or empty | |
 | `${name:?is required}` | The value, or stop the script with that message | |
 | `${name,,}` and `${name^^}` | Lowercase and uppercase (Bash 4+) | |
 | `${!name}` | Indirect: the value of the variable whose name is in `$name` | |
+| `${!name:-guest}` | The same, or `guest` if that variable is unset or empty | |
 
 A memory aid: `#` is on the left of `$` on a US keyboard and trims from the left; `%` is on the right and trims from the right. Doubling (`##`, `%%`) makes the match as long as possible.
 
@@ -143,6 +146,61 @@ printf '%s\n' "$slug"
 
 **Linux and macOS:** `${name,,}` and `${name^^}` need Bash 4 or newer. macOS's `/bin/bash` 3.2 stops with "bad substitution", which is one reason this training needs Bash 5 and starts scripts with `#!/usr/bin/env bash`.
 
+### Before you start the exercise
+
+The exercise is four functions, as in [B1](b1-terminal-files-help.md#before-you-start-the-exercise): `$1` and `$2` are the values after the function's name. You also need a first taste of `if`, which [B4](b4-tests-loops-exit-status.md) covers fully.
+
+**Choosing with `if`.** `[[ ... ]]` asks a question about text. The spaces inside the brackets are required:
+
+```bash
+kind_of_path() {
+  local file="$1"                 # local: this variable exists only inside the function
+  if [[ "$file" == /* ]]; then    # does it start with a slash? (the * is outside quotes)
+    echo "absolute"
+  else
+    echo "relative"
+  fi                              # fi ends the if
+}
+kind_of_path /etc/hosts           # absolute
+kind_of_path notes.md             # relative
+```
+
+`== /*` means "starts with a slash", `== *.md` "ends in .md", and `== *-*` "has a dash somewhere".
+
+**Counting arguments, and leaving early.** `$#` is how many arguments there are. Questions about numbers go in `(( ))`, and `return 0` leaves the function at once, reporting success:
+
+```bash
+list_items() {
+  if (($# == 0)); then
+    return 0
+  fi
+  printf 'item: %s\n' "$@"
+}
+list_items pen "blue ink"         # item: pen, then item: blue ink
+list_items                        # prints nothing
+```
+
+Without the `if`, the second call would print `item: ` with nothing after it: `printf` always uses its format once, even with no values.
+
+**Looking at part of a value.** `${file:1}` is everything after the first character. It lets you ask about the rest of a name:
+
+```bash
+word="-draft-2"
+if [[ "${word:1}" == *-* ]]; then echo "a dash after the first character"; fi
+```
+
+**A variable that holds another variable's name.** This is the "indirect" row in the table:
+
+```bash
+color="blue"
+wanted="color"
+echo "$wanted"                    # color: the name
+echo "${!wanted}"                 # blue: the value of the variable with that name
+echo "${!wanted:-none}"           # blue, or none if color is unset or empty
+```
+
+**Several lines at once.** `printf '%s\n' "$a" "$b" "$c"` prints three lines, and an empty value gives an empty line.
+
 ## Try it
 
 1. Make `hello.sh` above, then run it with `./hello.sh "Dana Whitfield"` and with `./hello.sh Dana Whitfield`. Explain the difference.
@@ -169,6 +227,16 @@ Open [`exercises/03_names/names.sh`](../exercises/03_names/names.sh). It has fou
 cd ~/projects/bash
 ./run-tests.sh 03_names
 ```
+
+<details><summary>Stuck? Hints</summary>
+
+- **`show_args`:** `list_items` above, with a different format. Use `"$@"` in quotes, or the stars and spaces won't survive.
+- **`slugify`:** the worked example is nearly all of it. Use `$1` for the name, and print the result.
+- **`split_path`:** work out the folder, name and extension one at a time, then print all three with one `printf`. With a slash in the path, two rows of the parameter expansion table give the folder and the name. Without one, the folder is `.` and the name is the whole path.
+- **`split_path`, the extension:** start with it empty, and fill it in only if there's a dot after the first character. That's what `${name:1}` is for.
+- **`setting`:** put `$1` in a variable called `name`, then it's one line with `${!name:-...}`.
+
+</details>
 
 **Done when:** it prints `12 passed, 0 failed`. Then compare with `solution.sh` and note one difference.
 

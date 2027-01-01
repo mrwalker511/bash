@@ -50,6 +50,19 @@ test_render_inline_marks() {
   assert_eq $'Use "$@" and bold, see B1.' "$out"
 }
 
+test_every_exercise_has_hints() {
+  local m
+  for m in {1..9}; do
+    run "$learn" hint "$m"
+    assert_status 0
+    assert_contains "$out" "-"
+    assert_not_contains "$out" "<"
+    run "$learn" read "$m"
+    assert_contains "$out" "Before you start the exercise"
+    assert_not_contains "$out" "Stuck?"
+  done
+}
+
 test_lesson_hides_the_answers() {
   run "$learn" read 1
   assert_status 0

@@ -1,0 +1,46 @@
+2026-12-14T09:03:15Z WARN payments: slow response 2300ms
+2026-12-14T09:04:09Z INFO request ok
+2026-12-14T09:08:54Z ERROR export: disk full
+2026-12-14T09:15:03Z ERROR export: disk full
+2026-12-14T09:15:40Z ERROR auth: token expired
+2026-12-14T09:20:33Z INFO retrying ERROR-prone job 42
+2026-12-14T09:21:08Z ERROR auth: token expired
+2026-12-14T09:26:29Z ERROR export: disk full
+2026-12-14T09:28:19Z INFO request ok
+2026-12-14T09:32:38Z INFO request ok
+2026-12-14T09:38:31Z INFO request ok
+2026-12-14T09:43:08Z INFO request ok
+2026-12-14T09:46:51Z INFO request ok
+2026-12-14T09:49:36Z ERROR payments: connection refused
+2026-12-14T09:53:39Z ERROR payments: connection refused
+2026-12-14T09:58:43Z WARN payments: slow response 2300ms
+2026-12-14T10:02:40Z WARN payments: slow response 2300ms
+2026-12-14T10:05:50Z ERROR auth: token expired
+2026-12-14T10:08:28Z INFO request ok
+2026-12-14T10:10:40Z INFO request ok
+2026-12-14T10:12:17Z INFO retrying ERROR-prone job 42
+2026-12-14T10:18:19Z INFO request ok
+2026-12-14T10:20:28Z INFO request ok
+2026-12-14T10:21:14Z WARN payments: slow response 2300ms
+2026-12-14T10:26:13Z ERROR payments: connection refused
+2026-12-14T10:28:51Z INFO request ok
+2026-12-14T10:33:24Z ERROR export: permission denied on /data/out
+2026-12-14T10:37:42Z INFO request ok
+2026-12-14T10:40:42Z ERROR payments: connection refused
+2026-12-14T10:47:00Z INFO request ok
+2026-12-14T10:50:54Z INFO request ok
+2026-12-14T10:53:26Z INFO request ok
+2026-12-14T10:58:42Z ERROR payments: connection refused
+2026-12-14T10:59:24Z ERROR payments: connection refused
+2026-12-14T11:00:29Z ERROR auth: token expired
+2026-12-14T11:04:56Z INFO request ok
+2026-12-14T11:08:35Z INFO request ok
+2026-12-14T11:10:04Z WARN payments: slow response 2300ms
+2026-12-14T11:16:36Z ERROR payments: connection refused
+2026-12-14T11:19:36Z INFO request ok
+2026-12-14T11:20:58Z ERROR payments: connection refused
+2026-12-14T11:25:13Z ERROR payments: connection refused
+2026-12-14T11:28:53Z INFO request ok
+2026-12-14T11:29:18Z INFO request ok
+2026-12-14T11:35:05Z ERROR auth: token expired
+2026-12-14T11:35:49Z WARN payments: slow response 2300ms

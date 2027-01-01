@@ -1,0 +1,8 @@
+{"ts":"2026-12-14T09:00:01Z","request_id":"r-01","status":"ok","latency_ms":812}
+{"ts":"2026-12-14T09:00:04Z","request_id":"r-02","status":"error","latency_ms":30012,"error":{"code":"timeout","message":"upstream took too long"}}
+{"ts":"2026-12-14T09:00:09Z","request_id":"r-03","status":"error","latency_ms":95,"error":{"code":"rate_limited","message":"429 from API"}}
+{"ts":"2026-12-14T09:00:10Z","request_id":"r-04","status":"ok","latency_ms":640}
+{"ts":"2026-12-14T09:00:12Z","request_id":"r-05","status":"error","latency_ms":88,"error":{"code":"rate_limited","message":"429 from API"}}
+{"ts":"2026-12-14T09:00:15Z","request_id":"r-06","status":"error","latency_ms":12}
+{"ts":"2026-12-14T09:00:20Z","request_id":"r-07","status":"error","latency_ms":30001,"error":{"code":"timeout","message":"upstream took too long"}}
+{"ts":"2026-12-14T09:00:21Z","request_id":"r-08","status":"error","latency_ms":91,"error":{"code":"rate_limited","message":"429 from API"}}

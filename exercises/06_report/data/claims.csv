@@ -1,0 +1,8 @@
+claim_id,payer,status,billed,paid
+c-1001,Medicaid,paid,120.00,96.50
+c-1002,Blue Ridge Health Plan,denied,310.00,0
+c-1003,Medicare Advantage,paid,85.25,85.25
+c-1004,Medicaid,paid,40.00,32.00
+c-1005,Blue Ridge Health Plan,paid,500.00,410.10
+c-1006,Medicare Advantage,denied,99.99,0
+c-1007,Medicaid,partial,200.00,120.00
